@@ -181,6 +181,12 @@
           Belanja
           <span id="nav-shop-count" class="ml-0.5 text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full hidden">0</span>
         </button>
+        <button type="button" data-tab="serahterima" onclick="switchTab('serahterima')" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 transition rounded-t-lg flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+          Serah Terima
+        </button>
         <button type="button" data-tab="pengaturan" onclick="switchTab('pengaturan')" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 transition rounded-t-lg flex items-center gap-2">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -553,6 +559,126 @@
           Profit dihitung dari nilai penjualan <strong>sebelum PPN</strong> dikurangi total belanja. Item yang belum dibeli memakai estimasi Modal/HPP dari invoice sampai harga aslinya diisi.
           Tandai <em>Tidak dibeli</em> untuk item yang tidak perlu dibelanjakan (mis. jasa).
         </p>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB: SERAH TERIMA (Goods-in check & handover letter)                -->
+    <!-- =================================================================== -->
+    <section id="tab-serahterima" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Penerimaan &amp; Serah Terima Barang</h2>
+          <p class="text-sm text-slate-500">Cek setiap barang yang datang dari pemasok, lalu buat Surat Serah Terima untuk klien.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="recv-invoice-select" class="text-sm font-medium text-slate-700 whitespace-nowrap">Invoice:</label>
+          <select id="recv-invoice-select" onchange="selectReceivingInvoice(this.value)" class="max-w-xs px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></select>
+        </div>
+      </div>
+
+      <div id="recv-empty-state" class="hidden bg-white rounded-2xl border border-slate-200 py-12 text-center text-sm text-slate-500">
+        Belum ada invoice (selain Draft). Buat invoice di tab <strong>Invoice</strong> terlebih dahulu.
+      </div>
+
+      <div id="recv-content" class="space-y-6">
+        <!-- Step 1: goods-in check -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">1. Cek barang diterima</h3>
+              <p id="recv-progress-text" class="text-xs text-slate-500"></p>
+            </div>
+            <button type="button" onclick="markAllReceivedOK()" class="px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg transition">
+              Semua diterima lengkap &amp; baik
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[900px]">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                  <th class="py-3 px-3 w-14 text-center">Dicek</th>
+                  <th class="py-3 px-3">Barang</th>
+                  <th class="py-3 px-3 w-24 text-center">Dipesan</th>
+                  <th class="py-3 px-3 w-28 text-center">Diterima</th>
+                  <th class="py-3 px-3 w-36">Kondisi</th>
+                  <th class="py-3 px-3 w-56">No. Seri / Catatan</th>
+                  <th class="py-3 px-3 w-32">Status</th>
+                </tr>
+              </thead>
+              <tbody id="recv-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Step 2: handover letter details -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">2. Surat Serah Terima Barang</h3>
+              <p class="text-xs text-slate-500">Hanya barang yang dicentang “Masuk surat” yang dicantumkan. Data disimpan di file JSON perusahaan ini.</p>
+            </div>
+            <span id="recv-delivered-badge" class="hidden text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full"></span>
+          </div>
+          <form id="handover-form" onsubmit="event.preventDefault(); previewHandoverLetter();" class="p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="ho-number" class="block text-xs font-semibold text-slate-700 mb-1">Nomor Surat</label>
+                <input type="text" id="ho-number" onchange="updateHandoverField('number', this.value)" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+              </div>
+              <div>
+                <label for="ho-date" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Serah Terima</label>
+                <input type="date" id="ho-date" onchange="updateHandoverField('date', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+              </div>
+              <div>
+                <label for="ho-place" class="block text-xs font-semibold text-slate-700 mb-1">Tempat Serah Terima</label>
+                <input type="text" id="ho-place" onchange="updateHandoverField('place', this.value)" placeholder="Cth: Kampus UI, Depok" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <fieldset class="rounded-xl border border-slate-200 p-4 space-y-3">
+                <legend class="px-1 text-xs font-bold text-slate-700">Pihak Pertama (yang menyerahkan)</legend>
+                <div>
+                  <label for="ho-giver-name" class="block text-xs font-semibold text-slate-700 mb-1">Nama</label>
+                  <input type="text" id="ho-giver-name" onchange="updateHandoverField('giverName', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+                <div>
+                  <label for="ho-giver-title" class="block text-xs font-semibold text-slate-700 mb-1">Jabatan</label>
+                  <input type="text" id="ho-giver-title" onchange="updateHandoverField('giverTitle', this.value)" placeholder="Cth: Direktur" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+              </fieldset>
+              <fieldset class="rounded-xl border border-slate-200 p-4 space-y-3">
+                <legend class="px-1 text-xs font-bold text-slate-700">Pihak Kedua (yang menerima)</legend>
+                <div>
+                  <label for="ho-receiver-name" class="block text-xs font-semibold text-slate-700 mb-1">Nama</label>
+                  <input type="text" id="ho-receiver-name" onchange="updateHandoverField('receiverName', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label for="ho-receiver-title" class="block text-xs font-semibold text-slate-700 mb-1">Jabatan</label>
+                    <input type="text" id="ho-receiver-title" onchange="updateHandoverField('receiverTitle', this.value)" placeholder="Opsional" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                  </div>
+                  <div>
+                    <label for="ho-receiver-org" class="block text-xs font-semibold text-slate-700 mb-1">Instansi</label>
+                    <input type="text" id="ho-receiver-org" onchange="updateHandoverField('receiverOrg', this.value)" placeholder="Opsional" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                  </div>
+                </div>
+              </fieldset>
+            </div>
+            <div>
+              <label for="ho-notes" class="block text-xs font-semibold text-slate-700 mb-1">Catatan tambahan (opsional)</label>
+              <textarea id="ho-notes" rows="2" onchange="updateHandoverField('notes', this.value)" placeholder="Cth: Barang diserahkan dalam keadaan terpasang dan sudah diuji." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+            </div>
+            <div id="recv-warning" class="hidden text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"></div>
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button type="button" id="ho-delivered-btn" onclick="toggleHandoverDelivered()" class="px-4 py-2 text-sm font-semibold rounded-lg border transition"></button>
+              <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition shadow-xs">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                Buat Surat Serah Terima
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </section>
 
@@ -966,6 +1092,7 @@
           <div id="print-mode-toggle" class="hidden inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-xs font-semibold">
             <button type="button" data-mode="invoice" onclick="switchPrintMode('invoice')" class="print-mode-btn px-3 py-1.5 rounded-md transition">Invoice</button>
             <button type="button" data-mode="receipt" onclick="switchPrintMode('receipt')" class="print-mode-btn px-3 py-1.5 rounded-md transition">Kwitansi</button>
+            <button type="button" data-mode="handover" onclick="switchPrintMode('handover')" class="print-mode-btn px-3 py-1.5 rounded-md transition">Serah Terima</button>
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -1508,6 +1635,7 @@
       };
       sessionEnded = false;
       activeShopInvoiceId = null;
+      activeRecvInvoiceId = null;
       document.getElementById('session-ended-overlay').classList.add('hidden');
       saveState(false);
       resetTxForm();
@@ -2877,6 +3005,7 @@
         invObj.purchases = prevInv.purchases;
         invObj.purchaseAutoBook = prevInv.purchaseAutoBook;
       }
+      if (prevInv && prevInv.receiving) invObj.receiving = prevInv.receiving;
 
       if (invObj.status === 'DP' && invObj.downPayment <= 0) {
         showToast('Isi nominal Down Payment (DP) terlebih dahulu untuk status DP.', 'error');
@@ -3010,6 +3139,8 @@
               ${dpSummary}
               ${profitBadge}
               ${shopBadge}
+              ${inv.receiving && inv.receiving.handover && inv.receiving.handover.delivered
+                ? `<div class="mt-1 text-[11px] font-semibold text-emerald-700">Diserahkan ${formatDateID(inv.receiving.handover.deliveredAt)}</div>` : ''}
             </td>
             <td class="py-3.5 px-4 text-center whitespace-nowrap">
               <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusBadge[inv.status] || statusBadge.Draft}">
@@ -3030,6 +3161,11 @@
                   Kwitansi
                 </button>` : ''}
                 ${inv.status !== 'Draft' ? `
+                <button type="button" onclick="openReceivingFor('${inv.id}')" title="Penerimaan & Serah Terima Barang" class="p-1.5 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                  </svg>
+                </button>
                 <button type="button" onclick="openShoppingFor('${inv.id}')" title="Daftar Belanja & Profit Aktual" class="p-1.5 text-slate-600 hover:text-violet-700 hover:bg-violet-50 rounded-lg transition">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -3360,7 +3496,10 @@
       currentPrintInvoice = inv;
 
       const isPaid = inv.status === 'Paid';
-      currentPrintMode = mode === 'receipt' && isPaid ? 'receipt' : 'invoice';
+      const hasHandover = !!(inv.receiving && inv.receiving.handover && inv.receiving.handover.number);
+      currentPrintMode = mode === 'receipt' && isPaid ? 'receipt'
+        : mode === 'handover' && hasHandover ? 'handover'
+        : 'invoice';
 
       if (currentPrintMode === 'receipt' && ensureReceiptInfo(inv)) {
         saveState();
@@ -3368,13 +3507,19 @@
       }
 
       document.getElementById('print-invoice-content').innerHTML =
-        currentPrintMode === 'receipt' ? renderReceiptSheet(inv) : renderInvoiceSheet(inv);
+        currentPrintMode === 'receipt' ? renderReceiptSheet(inv)
+        : currentPrintMode === 'handover' ? renderHandoverSheet(inv)
+        : renderInvoiceSheet(inv);
 
       document.getElementById('print-modal-title').textContent =
-        currentPrintMode === 'receipt' ? 'Pratinjau Kwitansi (A4)' : 'Pratinjau Invoice (A4)';
+        currentPrintMode === 'receipt' ? 'Pratinjau Kwitansi (A4)'
+        : currentPrintMode === 'handover' ? 'Pratinjau Surat Serah Terima (A4)'
+        : 'Pratinjau Invoice (A4)';
 
       const toggle = document.getElementById('print-mode-toggle');
-      toggle.classList.toggle('hidden', !isPaid);
+      toggle.classList.toggle('hidden', !isPaid && !hasHandover);
+      toggle.querySelector('[data-mode="receipt"]').classList.toggle('hidden', !isPaid);
+      toggle.querySelector('[data-mode="handover"]').classList.toggle('hidden', !hasHandover);
       toggle.querySelectorAll('.print-mode-btn').forEach(btn => {
         const active = btn.dataset.mode === currentPrintMode;
         btn.classList.toggle('bg-blue-700', active);
@@ -3400,6 +3545,9 @@
       const clean = (v) => String(v).replace(/[^a-zA-Z0-9_-]+/g, '-');
       if (currentPrintMode === 'receipt' && currentPrintInvoice && currentPrintInvoice.receiptNumber) {
         return `Kwitansi-${clean(currentPrintInvoice.receiptNumber)}.pdf`;
+      }
+      if (currentPrintMode === 'handover' && currentPrintInvoice && currentPrintInvoice.receiving && currentPrintInvoice.receiving.handover.number) {
+        return `Serah-Terima-${clean(currentPrintInvoice.receiving.handover.number)}.pdf`;
       }
       const invNum = (currentPrintInvoice && currentPrintInvoice.number) ? currentPrintInvoice.number : 'Invoice';
       return `Invoice-${clean(invNum)}.pdf`;
@@ -4001,6 +4149,368 @@
     }
 
     /* =====================================================================
+     * 7C. TAB SERAH TERIMA (Goods-in check & handover letter)
+     * inv.receiving = {
+     *   items: [{ itemIndex, received, condition: 'baik'|'rusak'|'tidak_sesuai', checked, serial, include }],
+     *   handover: { number, date, place, giverName, giverTitle, receiverName, receiverTitle, receiverOrg, notes, delivered, deliveredAt }
+     * }
+     * ===================================================================== */
+    let activeRecvInvoiceId = null;
+    const CONDITION_LABELS = { baik: 'Baik', rusak: 'Rusak', tidak_sesuai: 'Tidak sesuai' };
+    const DAY_NAMES_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+    function isServiceItem(it) {
+      return /\bjasa\b/i.test((it && it.desc) || '');
+    }
+
+    function ensureReceivingList(inv) {
+      let changed = false;
+      if (!inv.receiving || typeof inv.receiving !== 'object') { inv.receiving = {}; changed = true; }
+      if (!Array.isArray(inv.receiving.items)) { inv.receiving.items = []; changed = true; }
+      if (!inv.receiving.handover || typeof inv.receiving.handover !== 'object') { inv.receiving.handover = {}; changed = true; }
+      const items = inv.items || [];
+      items.forEach((it, idx) => {
+        if (!inv.receiving.items.some(r => r.itemIndex === idx)) {
+          inv.receiving.items.push({ itemIndex: idx, received: 0, condition: 'baik', checked: false, serial: '', include: !isServiceItem(it) });
+          changed = true;
+        }
+      });
+      const before = inv.receiving.items.length;
+      inv.receiving.items = inv.receiving.items.filter(r => r.itemIndex < items.length);
+      if (inv.receiving.items.length !== before) changed = true;
+      inv.receiving.items.sort((a, b) => a.itemIndex - b.itemIndex);
+
+      const ho = inv.receiving.handover;
+      if (ho.receiverName === undefined) { ho.receiverName = inv.clientName || ''; changed = true; }
+      if (ho.giverName === undefined) { ho.giverName = appState.settings.signerName || ''; changed = true; }
+      return changed;
+    }
+
+    function recvRowStatus(r, it) {
+      if (!r.include) return { key: 'excluded', label: 'Tidak masuk surat', cls: 'text-slate-400' };
+      const qty = Number(it.qty) || 0;
+      const got = Number(r.received) || 0;
+      if (got < qty) return { key: 'short', label: got === 0 ? 'Belum diterima' : `Kurang ${qty - got}`, cls: 'text-amber-700' };
+      if (r.condition !== 'baik') return { key: 'bad', label: CONDITION_LABELS[r.condition] || r.condition, cls: 'text-rose-700' };
+      if (!r.checked) return { key: 'unchecked', label: 'Belum dicek', cls: 'text-slate-500' };
+      return { key: 'ok', label: 'OK', cls: 'text-emerald-700' };
+    }
+
+    function computeReceivingSummary(inv) {
+      const rows = (inv.receiving && inv.receiving.items) || [];
+      const s = { included: 0, ok: 0, short: 0, bad: 0, unchecked: 0, problems: [] };
+      rows.forEach(r => {
+        const it = (inv.items || [])[r.itemIndex];
+        if (!it || !r.include) return;
+        s.included++;
+        const st = recvRowStatus(r, it);
+        s[st.key]++;
+        if (st.key !== 'ok') s.problems.push(`${it.desc}: ${st.label}`);
+      });
+      s.allOk = s.included > 0 && s.ok === s.included;
+      return s;
+    }
+
+    function generateNextHandoverNumber(dateISO, excludeInvoiceId = null) {
+      const year = String(dateISO || getTodayISO()).slice(0, 4);
+      const prefix = `BAST-${year}-`;
+      let maxNum = 0;
+      appState.invoices.forEach(inv => {
+        if (inv.id === excludeInvoiceId) return;
+        const n = inv.receiving && inv.receiving.handover && inv.receiving.handover.number;
+        if (n && n.startsWith(prefix)) {
+          const num = parseInt(n.slice(prefix.length), 10);
+          if (!isNaN(num) && num > maxNum) maxNum = num;
+        }
+      });
+      return `${prefix}${String(maxNum + 1).padStart(3, '0')}`;
+    }
+
+    function getActiveRecvInvoice() {
+      return appState.invoices.find(i => i.id === activeRecvInvoiceId) || null;
+    }
+
+    function selectReceivingInvoice(id) {
+      activeRecvInvoiceId = id;
+      renderReceiving();
+    }
+
+    function openReceivingFor(invId) {
+      activeRecvInvoiceId = invId;
+      switchTab('serahterima');
+      renderReceiving();
+    }
+
+    // Save now; redraw after focus has moved, then restore the cursor (same pattern as Belanja).
+    function commitReceivingChange() {
+      saveState();
+      setTimeout(() => {
+        const active = document.activeElement;
+        const cell = active && active.dataset ? active.dataset.cell : null;
+        refreshAllUI();
+        if (cell) {
+          const el = document.querySelector(`[data-cell="${cell}"]`);
+          if (el) el.focus();
+        }
+      }, 0);
+    }
+
+    function updateRecvField(itemIndex, field, value) {
+      const inv = getActiveRecvInvoice();
+      if (!inv) return;
+      const r = inv.receiving.items.find(x => x.itemIndex === itemIndex);
+      if (!r) return;
+      if (field === 'received') r.received = Math.max(0, parseFloat(value) || 0);
+      else if (field === 'condition') r.condition = CONDITION_LABELS[value] ? value : 'baik';
+      else if (field === 'serial') r.serial = String(value || '').trim();
+      else if (field === 'checked') r.checked = !!value;
+      else if (field === 'include') r.include = !!value;
+      commitReceivingChange();
+    }
+
+    function markAllReceivedOK() {
+      const inv = getActiveRecvInvoice();
+      if (!inv) return;
+      inv.receiving.items.forEach(r => {
+        if (!r.include) return;
+        const it = inv.items[r.itemIndex];
+        r.received = Number(it.qty) || 0;
+        r.condition = 'baik';
+        r.checked = true;
+      });
+      commitReceivingChange();
+      showToast('Semua barang ditandai diterima lengkap dan baik.', 'success');
+    }
+
+    function updateHandoverField(field, value) {
+      const inv = getActiveRecvInvoice();
+      if (!inv) return;
+      inv.receiving.handover[field] = String(value || '').trim();
+      commitReceivingChange();
+    }
+
+    function toggleHandoverDelivered() {
+      const inv = getActiveRecvInvoice();
+      if (!inv) return;
+      const ho = inv.receiving.handover;
+      ho.delivered = !ho.delivered;
+      ho.deliveredAt = ho.delivered ? (ho.date || getTodayISO()) : '';
+      if (ho.delivered && !ho.date) ho.date = ho.deliveredAt;
+      commitReceivingChange();
+      showToast(ho.delivered ? `Invoice ${inv.number} ditandai sudah diserahkan.` : 'Status diserahkan dibatalkan.', 'info');
+    }
+
+    function previewHandoverLetter() {
+      const inv = getActiveRecvInvoice();
+      if (!inv) return;
+      const ho = inv.receiving.handover;
+      const open = () => {
+        if (!ho.date) ho.date = getTodayISO();
+        if (!ho.number) ho.number = generateNextHandoverNumber(ho.date, inv.id);
+        saveState();
+        refreshAllUI();
+        openPrintModal(inv.id, 'handover');
+      };
+      const sum = computeReceivingSummary(inv);
+      if (sum.included === 0) {
+        showToast('Centang minimal satu barang "Masuk surat".', 'error');
+        return;
+      }
+      if (!sum.allOk) {
+        openConfirmModal(
+          'Masih ada barang yang belum OK',
+          `${sum.problems.slice(0, 4).join('; ')}${sum.problems.length > 4 ? `; dan ${sum.problems.length - 4} lainnya` : ''}. Surat akan mencantumkan jumlah dan kondisi apa adanya. Tetap buat surat?`,
+          open
+        );
+        return;
+      }
+      open();
+    }
+
+    function renderReceiving() {
+      const invoices = getShoppableInvoices();
+      const select = document.getElementById('recv-invoice-select');
+      const empty = document.getElementById('recv-empty-state');
+      const content = document.getElementById('recv-content');
+
+      if (invoices.length === 0) {
+        select.innerHTML = '';
+        empty.classList.remove('hidden');
+        content.classList.add('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      content.classList.remove('hidden');
+
+      if (!invoices.some(i => i.id === activeRecvInvoiceId)) {
+        const pending = invoices.find(i => !(i.receiving && i.receiving.handover && i.receiving.handover.delivered));
+        activeRecvInvoiceId = (pending || invoices[0]).id;
+      }
+      const inv = getActiveRecvInvoice();
+      if (ensureReceivingList(inv)) saveState(false);
+
+      select.innerHTML = invoices.map(i => {
+        const delivered = i.receiving && i.receiving.handover && i.receiving.handover.delivered;
+        return `<option value="${i.id}">${escapeHTML(i.number)} · ${escapeHTML(i.clientName)}${delivered ? ' (diserahkan)' : ''}</option>`;
+      }).join('');
+      select.value = inv.id;
+
+      const sum = computeReceivingSummary(inv);
+      const parts = [`${sum.ok} dari ${sum.included} barang OK`];
+      if (sum.short) parts.push(`${sum.short} belum lengkap`);
+      if (sum.bad) parts.push(`${sum.bad} rusak/tidak sesuai`);
+      if (sum.unchecked) parts.push(`${sum.unchecked} belum dicek`);
+      document.getElementById('recv-progress-text').textContent = parts.join(', ');
+
+      const inputCls = 'w-full px-2 py-1.5 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-white';
+      document.getElementById('recv-table-body').innerHTML = inv.receiving.items.map(r => {
+        const it = inv.items[r.itemIndex];
+        const st = recvRowStatus(r, it);
+        const off = !r.include;
+        const rowBg = st.key === 'ok' ? 'bg-emerald-50/50' : st.key === 'bad' ? 'bg-rose-50/40' : off ? 'bg-slate-50 opacity-60' : '';
+        const k = r.itemIndex;
+        return `
+          <tr class="${rowBg}">
+            <td class="py-2.5 px-3 text-center align-top">
+              <input type="checkbox" data-cell="r${k}:checked" ${r.checked ? 'checked' : ''} ${off ? 'disabled' : ''} onchange="updateRecvField(${k}, 'checked', this.checked)"
+                class="mt-1.5 w-5 h-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" title="Sudah dicek fisik / dites" />
+            </td>
+            <td class="py-2.5 px-3 align-top">
+              <div class="font-medium text-slate-900">${escapeHTML(it.desc)}</div>
+              <label class="mt-1 inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                <input type="checkbox" data-cell="r${k}:include" ${r.include ? 'checked' : ''} onchange="updateRecvField(${k}, 'include', this.checked)" class="w-3.5 h-3.5 rounded border-slate-300 text-blue-700" />
+                Masuk surat serah terima
+              </label>
+            </td>
+            <td class="py-2.5 px-3 align-top text-center"><div class="pt-1.5 font-semibold text-slate-700">${it.qty}</div></td>
+            <td class="py-2.5 px-3 align-top">
+              <input type="number" min="0" step="1" data-cell="r${k}:received" value="${Number(r.received) || 0}" ${off ? 'disabled' : ''} onchange="updateRecvField(${k}, 'received', this.value)" class="${inputCls} text-center" />
+            </td>
+            <td class="py-2.5 px-3 align-top">
+              <select data-cell="r${k}:condition" ${off ? 'disabled' : ''} onchange="updateRecvField(${k}, 'condition', this.value)" class="${inputCls}">
+                ${Object.entries(CONDITION_LABELS).map(([v, l]) => `<option value="${v}" ${r.condition === v ? 'selected' : ''}>${l}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-2.5 px-3 align-top">
+              <input type="text" data-cell="r${k}:serial" value="${escapeHTML(r.serial || '')}" ${off ? 'disabled' : ''} placeholder="SN / catatan" onchange="updateRecvField(${k}, 'serial', this.value)" class="${inputCls} text-xs" />
+            </td>
+            <td class="py-2.5 px-3 align-top"><div class="pt-1.5 text-xs font-semibold ${st.cls}">${escapeHTML(st.label)}</div></td>
+          </tr>`;
+      }).join('');
+
+      // Handover form
+      const ho = inv.receiving.handover;
+      const setVal = (id, v) => { const el = document.getElementById(id); if (document.activeElement !== el) el.value = v || ''; };
+      setVal('ho-number', ho.number);
+      document.getElementById('ho-number').placeholder = `Otomatis: ${generateNextHandoverNumber(ho.date, inv.id)}`;
+      setVal('ho-date', ho.date);
+      setVal('ho-place', ho.place);
+      setVal('ho-giver-name', ho.giverName);
+      setVal('ho-giver-title', ho.giverTitle);
+      setVal('ho-receiver-name', ho.receiverName);
+      setVal('ho-receiver-title', ho.receiverTitle);
+      setVal('ho-receiver-org', ho.receiverOrg);
+      setVal('ho-notes', ho.notes);
+
+      const warn = document.getElementById('recv-warning');
+      warn.classList.toggle('hidden', sum.allOk || sum.included === 0);
+      warn.textContent = sum.allOk ? '' : `Belum semua barang OK: ${sum.problems.slice(0, 3).join('; ')}${sum.problems.length > 3 ? '; …' : ''}`;
+
+      const badge = document.getElementById('recv-delivered-badge');
+      badge.classList.toggle('hidden', !ho.delivered);
+      badge.textContent = ho.delivered ? `Diserahkan ${formatDateID(ho.deliveredAt)}` : '';
+      const dBtn = document.getElementById('ho-delivered-btn');
+      dBtn.textContent = ho.delivered ? 'Batalkan status diserahkan' : 'Tandai sudah diserahkan';
+      dBtn.className = `px-4 py-2 text-sm font-semibold rounded-lg border transition ${ho.delivered
+        ? 'text-slate-600 bg-white border-slate-300 hover:bg-slate-50'
+        : 'text-emerald-800 bg-emerald-50 border-emerald-200 hover:bg-emerald-100'}`;
+    }
+
+    /* ---------- Surat Serah Terima Barang (A4 sheet) ---------- */
+    function renderHandoverSheet(inv) {
+      const s = appState.settings;
+      const ho = inv.receiving.handover;
+      const rows = inv.receiving.items
+        .filter(r => r.include && inv.items[r.itemIndex])
+        .map(r => ({ r, it: inv.items[r.itemIndex] }));
+      const allGood = rows.every(({ r, it }) => r.condition === 'baik' && (Number(r.received) || 0) >= (Number(it.qty) || 0));
+      const d = ho.date || getTodayISO();
+      const dayName = DAY_NAMES_ID[new Date(`${d}T00:00:00`).getDay()];
+
+      const party = (lines) => `
+        <table class="text-sm mt-1.5 ml-5">
+          ${lines.filter(([, v]) => v).map(([k, v]) => `
+            <tr><td class="pr-3 py-0.5 text-slate-500 align-top whitespace-nowrap w-24">${k}</td><td class="pr-2 py-0.5 text-slate-400 align-top">:</td><td class="py-0.5 text-slate-900 align-top">${escapeHTML(v)}</td></tr>`).join('')}
+        </table>`;
+
+      return `
+        <div id="invoice-sheet" class="bg-white text-slate-900" style="min-width:640px">
+        ${renderDocHeader(s, 'SERAH TERIMA', ho.number || '-', ho.delivered ? stamp('DISERAHKAN', 'green') : '')}
+
+        <h2 class="text-center text-lg font-bold tracking-tight text-slate-900 mt-5">Surat Serah Terima Barang</h2>
+
+        <div class="mt-4 text-sm leading-relaxed space-y-3">
+          <p>Pada hari ini, ${dayName}, tanggal ${formatDateLongID(d)}${ho.place ? `, bertempat di ${escapeHTML(ho.place)}` : ''}, kami yang bertanda tangan di bawah ini:</p>
+          <div>
+            <p class="font-semibold">1. Pihak Pertama (yang menyerahkan)</p>
+            ${party([['Nama', ho.giverName || s.signerName], ['Jabatan', ho.giverTitle], ['Perusahaan', s.businessName], ['Alamat', s.address]])}
+          </div>
+          <div>
+            <p class="font-semibold">2. Pihak Kedua (yang menerima)</p>
+            ${party([['Nama', ho.receiverName || inv.clientName], ['Jabatan', ho.receiverTitle], ['Instansi', ho.receiverOrg], ['Alamat', inv.clientAddress]])}
+          </div>
+          <p>Pihak Pertama menyerahkan kepada Pihak Kedua barang-barang berikut sesuai Invoice <span class="font-mono">${escapeHTML(inv.number)}</span> tanggal ${formatDateLongID(inv.date)}, dan Pihak Kedua menyatakan telah menerimanya ${allGood ? 'dalam keadaan baik dan lengkap' : 'dengan jumlah dan kondisi sebagaimana tercantum di bawah ini'}:</p>
+        </div>
+
+        <table class="w-full text-left border-collapse text-xs leading-snug table-fixed mt-3">
+          <thead>
+            <tr class="bg-blue-50 text-blue-900 border-y border-blue-200 font-bold uppercase">
+              <th class="py-2 px-2 w-8">No</th>
+              <th class="py-2 px-2">Nama Barang</th>
+              <th class="py-2 px-2 w-16 text-center">Jumlah</th>
+              <th class="py-2 px-2 w-24">Kondisi</th>
+              <th class="py-2 px-2 w-44">No. Seri / Keterangan</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            ${rows.map(({ r, it }, i) => {
+              const got = Number(r.received) || 0;
+              const qty = Number(it.qty) || 0;
+              return `
+              <tr>
+                <td class="py-1.5 px-2 align-top text-slate-500">${i + 1}</td>
+                <td class="py-1.5 px-2 align-top font-medium break-words">${escapeHTML(it.desc)}</td>
+                <td class="py-1.5 px-2 align-top text-center">${got}${got < qty ? `<span class="block text-[10px] text-amber-700">dari ${qty}</span>` : ''}</td>
+                <td class="py-1.5 px-2 align-top ${r.condition === 'baik' ? '' : 'text-rose-700 font-semibold'}">${CONDITION_LABELS[r.condition] || '-'}</td>
+                <td class="py-1.5 px-2 align-top break-words text-slate-700">${escapeHTML(r.serial || '-')}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+
+        ${ho.notes ? `<p class="mt-3 text-sm"><span class="font-semibold">Catatan:</span> ${escapeHTML(ho.notes)}</p>` : ''}
+        <p class="mt-3 text-sm leading-relaxed">Demikian surat serah terima ini dibuat dengan sebenarnya dalam rangkap dua untuk dipergunakan sebagaimana mestinya.</p>
+
+        <div class="mt-8 grid grid-cols-2 gap-10 text-center text-xs text-slate-600">
+          <div>
+            <p>Yang Menyerahkan,</p>
+            <p class="font-semibold text-slate-800">Pihak Pertama</p>
+            <div class="h-16"></div>
+            <p class="font-bold text-slate-900 border-t border-slate-300 pt-1.5 mx-6">${escapeHTML(ho.giverName || s.signerName || '')}</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">${escapeHTML([ho.giverTitle, s.businessName].filter(Boolean).join(', '))}</p>
+          </div>
+          <div>
+            <p>Yang Menerima,</p>
+            <p class="font-semibold text-slate-800">Pihak Kedua</p>
+            <div class="h-16"></div>
+            <p class="font-bold text-slate-900 border-t border-slate-300 pt-1.5 mx-6">${escapeHTML(ho.receiverName || inv.clientName || '')}</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">${escapeHTML([ho.receiverTitle, ho.receiverOrg].filter(Boolean).join(', '))}</p>
+          </div>
+        </div>
+        </div>`;
+    }
+
+    /* =====================================================================
      * 8. TAB 4: PENGATURAN (PROFIL USAHA & RESET)
      * ===================================================================== */
 
@@ -4192,6 +4702,7 @@
       renderTransactions();
       renderInvoices();
       renderShopping();
+      renderReceiving();
       renderSettings();
     }
 
