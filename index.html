@@ -881,6 +881,7 @@
           <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-700">
             <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="tg-notify" class="w-4 h-4 rounded border-slate-300 text-blue-700" /> Kirim notifikasi aktivitas</label>
             <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="tg-autosync" class="w-4 h-4 rounded border-slate-300 text-blue-700" /> Salin data ke Google Sheet otomatis</label>
+            <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="tg-savepdf" class="w-4 h-4 rounded border-slate-300 text-blue-700" /> Simpan PDF yang diunduh ke Google Drive (untuk /pdf)</label>
           </div>
           <p id="tg-status" class="text-xs text-slate-500"></p>
           <div class="flex flex-wrap justify-end gap-2">
@@ -1220,6 +1221,10 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
+          <button type="button" id="btn-send-telegram" onclick="sendPdfToTelegram()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-sky-800 bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-lg transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.94 4.3a1 1 0 00-1.37-1.08L2.9 10.1a1 1 0 00.07 1.88l4.4 1.4 1.7 5.36a1 1 0 001.66.4l2.45-2.4 4.42 3.25a1 1 0 001.57-.6l2.77-14.1zM9.7 13.6l7.6-6.7-6.1 7.9-.3 3.1-1.2-4.3z"/></svg>
+            Kirim ke Telegram
+          </button>
           <button type="button" id="btn-download-pdf" onclick="downloadInvoicePDF()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition shadow-xs">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -2792,6 +2797,7 @@
                 ${tx.invoiceId ? `<span class="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">Auto-Invoice</span>` : ''}
                 ${tx.purchaseId ? `<span class="text-[11px] font-semibold text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded">Belanja</span>` : ''}
                 ${tx.taxPeriod ? `<span class="text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">Pajak</span>` : ''}
+                ${proofLinksHTML(tx.proofUrls, '📎', 'Bukti').replace('<div class="mt-1 ', '<div class="')}
               </div>
             </td>
             <td class="py-3 px-4">
@@ -3717,6 +3723,7 @@
         btn.classList.toggle('text-slate-600', !active);
       });
 
+      document.getElementById('btn-send-telegram').classList.toggle('hidden', !botReady());
       const modal = document.getElementById('print-invoice-modal');
       modal.classList.remove('hidden');
       modal.scrollTop = 0;
@@ -3901,6 +3908,7 @@
       try {
         const blob = await generateInvoicePdfBlob();
         const mode = deliverFile(blob, filename, popup, !forPrint);
+        if (botReady() && getBotCfg().savePdf !== false) uploadPdfToBot(blob, filename, false).catch(err => console.warn('PDF ke Drive bot gagal:', err));
         if (mode === 'popup') {
           showToast(forPrint
             ? 'PDF dibuka di tab baru. Gunakan ikon cetak di penampil PDF.'
@@ -4038,6 +4046,7 @@
             invoiceId: null,
             purchaseId: p.id,
             purchaseInvoiceId: inv.id,
+            proofUrls: p.proofUrls || [],
           };
           if (idx !== -1) appState.transactions[idx] = txData;
           else appState.transactions.push(txData);
@@ -4061,17 +4070,19 @@
     }
 
     // Save now; redraw just after the browser has moved focus (Tab/click), then put the cursor back.
+    function checkShoppingDone(inv) {
+      const s = computePurchaseSummary(inv);
+      if (s.done && !inv.purchaseDoneNotified) {
+        inv.purchaseDoneNotified = true;
+        notifyBot(`🛒 Belanja ${inv.number} lengkap. Modal aktual ${formatRupiah(s.actual)}, profit aktual ${formatRupiah(s.profit)}${s.marginPct !== null ? ` (${s.marginPct}%)` : ''}.`);
+      } else if (!s.done && inv.purchaseDoneNotified) {
+        inv.purchaseDoneNotified = false;
+      }
+    }
+
     function commitShoppingChange(inv, focusCell = null) {
       syncPurchaseTransactions(inv);
-      {
-        const s = computePurchaseSummary(inv);
-        if (s.done && !inv.purchaseDoneNotified) {
-          inv.purchaseDoneNotified = true;
-          notifyBot(`🛒 Belanja ${inv.number} lengkap. Modal aktual ${formatRupiah(s.actual)}, profit aktual ${formatRupiah(s.profit)}${s.marginPct !== null ? ` (${s.marginPct}%)` : ''}.`);
-        } else if (!s.done && inv.purchaseDoneNotified) {
-          inv.purchaseDoneNotified = false;
-        }
-      }
+      checkShoppingDone(inv);
       saveState();
       setTimeout(() => {
         const active = document.activeElement;
@@ -4316,6 +4327,7 @@
               <input type="text" data-cell="${p.id}:supplier" value="${escapeHTML(p.supplier || '')}" placeholder="Toko / supplier (opsional)" onchange="updatePurchaseField('${p.id}', 'supplier', this.value)"
                 class="mt-1 w-full px-2 py-1 text-xs border border-transparent hover:border-slate-200 focus:border-slate-300 rounded-md outline-none bg-transparent text-slate-600" ${isSkip ? 'disabled' : ''} />
               ${isExtra ? '<span class="text-[11px] font-semibold text-slate-500">Biaya tambahan</span>' : ''}
+              ${proofLinksHTML(p.proofUrls, '📎', 'Bukti')}
             </td>
             <td class="py-2.5 px-3 align-top">
               <input type="number" min="0" step="1" data-cell="${p.id}:qty" value="${p.qty}" onchange="updatePurchaseField('${p.id}', 'qty', this.value)" class="${inputCls} text-center" ${isSkip ? 'disabled' : ''} />
@@ -4441,19 +4453,19 @@
     }
 
     // Save now; redraw after focus has moved, then restore the cursor (same pattern as Belanja).
-    function commitReceivingChange() {
-      {
-        const inv = getActiveRecvInvoice();
-        if (inv && inv.receiving) {
-          const s = computeReceivingSummary(inv);
-          if (s.allOk && !inv.receiving.allOkNotified) {
-            inv.receiving.allOkNotified = true;
-            notifyBot(`📦 Semua barang ${inv.number} (${s.included} item) sudah diterima, lengkap, dan dicek.`);
-          } else if (!s.allOk && inv.receiving.allOkNotified) {
-            inv.receiving.allOkNotified = false;
-          }
-        }
+    function checkReceivingDone(inv) {
+      if (!inv || !inv.receiving) return;
+      const s = computeReceivingSummary(inv);
+      if (s.allOk && !inv.receiving.allOkNotified) {
+        inv.receiving.allOkNotified = true;
+        notifyBot(`📦 Semua barang ${inv.number} (${s.included} item) sudah diterima, lengkap, dan dicek.`);
+      } else if (!s.allOk && inv.receiving.allOkNotified) {
+        inv.receiving.allOkNotified = false;
       }
+    }
+
+    function commitReceivingChange() {
+      checkReceivingDone(getActiveRecvInvoice());
       saveState();
       setTimeout(() => {
         const active = document.activeElement;
@@ -4605,6 +4617,7 @@
             </td>
             <td class="py-2.5 px-3 align-top">
               <input type="text" data-cell="r${k}:serial" value="${escapeHTML(r.serial || '')}" ${off ? 'disabled' : ''} placeholder="SN / catatan" onchange="updateRecvField(${k}, 'serial', this.value)" class="${inputCls} text-xs" />
+              ${proofLinksHTML(r.photos, '📷', 'Foto')}
             </td>
             <td class="py-2.5 px-3 align-top"><div class="pt-1.5 text-xs font-semibold ${st.cls}">${escapeHTML(st.label)}</div></td>
           </tr>`;
@@ -5005,6 +5018,7 @@
       const t = s.telegram;
       if (typeof t.notify !== 'boolean') t.notify = true;
       if (typeof t.autoSync !== 'boolean') t.autoSync = true;
+      if (typeof t.savePdf !== 'boolean') t.savePdf = true;
       if (!t.company) t.company = defaultCompanyCode();
       return t;
     }
@@ -5062,6 +5076,108 @@
       return rows;
     }
 
+    // Links to receipts/photos saved by the Telegram bot (Google Drive only)
+    function proofLinksHTML(urls, icon, label) {
+      const safe = (urls || []).filter(u => /^https:\/\/(drive|docs)\.google\.com\//.test(String(u)));
+      if (!safe.length) return '';
+      return `<div class="mt-1 flex flex-wrap gap-x-2 gap-y-0.5">${safe.map((u, i) =>
+        `<a href="${escapeHTML(u)}" target="_blank" rel="noopener" class="text-[11px] font-semibold text-blue-700 hover:underline">${icon} ${label}${safe.length > 1 ? ` ${i + 1}` : ''}</a>`).join('')}</div>`;
+    }
+
+    // Goods still to receive/check, per active invoice (for /terima)
+    function buildBotReceivingList() {
+      const today = getTodayISO();
+      return appState.invoices
+        .filter(inv => inv.status !== 'Draft' && !(inv.receiving && inv.receiving.handover && inv.receiving.handover.delivered))
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id))
+        .map(inv => {
+          let items = [];
+          const hasList = inv.receiving && Array.isArray(inv.receiving.items) && inv.receiving.items.length;
+          if (hasList) {
+            items = inv.receiving.items.filter(r => r.include && inv.items[r.itemIndex]).map(r => {
+              const st = recvRowStatus(r, inv.items[r.itemIndex]);
+              return st.key === 'ok' ? null : { idx: r.itemIndex, desc: inv.items[r.itemIndex].desc, qty: Number(inv.items[r.itemIndex].qty) || 1, received: Number(r.received) || 0, status: st.label };
+            }).filter(Boolean);
+          } else if (Array.isArray(inv.purchases) || (new Date(today) - new Date(inv.date || today)) / 86400000 <= 90) {
+            items = (inv.items || []).map((it, idx) => ({ it, idx })).filter(x => !isServiceItem(x.it))
+              .map(x => ({ idx: x.idx, desc: x.it.desc, qty: Number(x.it.qty) || 1, received: 0, status: 'belum diterima' }));
+          }
+          return { invoiceId: inv.id, nomor: inv.number, klien: inv.clientName, items };
+        })
+        .filter(g => g.items.length)
+        .slice(0, 10);
+    }
+
+    // Checklist per active invoice (not yet handed over), for /todo
+    function buildBotTodo() {
+      return appState.invoices
+        .filter(inv => inv.status !== 'Draft' && !(inv.receiving && inv.receiving.handover && inv.receiving.handover.delivered))
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id))
+        .slice(0, 15)
+        .map(inv => {
+          const t = computeInvoiceTotals(inv);
+          const goods = (inv.items || []).filter(it => !isServiceItem(it));
+          const steps = [];
+          if (inv.status === 'Paid') steps.push({ label: 'Pembayaran lunas', done: true, note: inv.paidDate ? formatDateID(inv.paidDate) : '', hint: '' });
+          else if (inv.status === 'DP') steps.push({ label: 'Pembayaran', done: false, note: `DP ${formatRupiah(t.downPayment)}, sisa ${formatRupiah(t.balanceDue)}`, hint: 'tagih sisa pembayaran' });
+          else steps.push({ label: 'Pembayaran', done: false, note: `belum dibayar ${formatRupiah(t.grandTotal)}${inv.dueDate ? `, tempo ${formatDateID(inv.dueDate)}` : ''}`, hint: 'tagih pembayaran ke klien' });
+          steps.push(inv.status === 'Paid'
+            ? { label: `Kwitansi ${inv.receiptNumber || ''}`.trim(), done: !!inv.receiptNumber, note: '', hint: 'buat kwitansi di aplikasi' }
+            : { label: 'Kwitansi', done: false, note: 'dibuat saat lunas', hint: 'tandai lunas setelah dibayar' });
+          if (goods.length) {
+            if (Array.isArray(inv.purchases)) {
+              const rows = inv.purchases.filter(r => r.status !== 'skip' && !isServiceItem({ desc: r.desc }));
+              const bought = rows.filter(r => r.status === 'bought').length;
+              steps.push({ label: 'Belanja', done: rows.length > 0 && bought === rows.length, note: `${bought}/${rows.length} item dibeli`, hint: 'beli item yang tersisa (/belanja)' });
+            } else {
+              steps.push({ label: 'Belanja', done: false, note: `belum mulai, ${goods.length} item`, hint: 'mulai belanja (/belanja)' });
+            }
+            if (inv.receiving && Array.isArray(inv.receiving.items) && inv.receiving.items.length) {
+              const r = computeReceivingSummary(inv);
+              steps.push({ label: 'Barang diterima & dicek', done: r.allOk, note: `${r.ok}/${r.included} OK${r.bad ? `, ${r.bad} bermasalah` : ''}`, hint: 'terima & cek barang yang datang (/terima)' });
+            } else {
+              steps.push({ label: 'Barang diterima & dicek', done: false, note: `0/${goods.length}`, hint: 'terima & cek barang yang datang (/terima)' });
+            }
+          }
+          const ho = (inv.receiving && inv.receiving.handover) || {};
+          steps.push({ label: 'Surat serah terima', done: !!ho.number, note: ho.number || 'belum dibuat', hint: 'buat surat serah terima di aplikasi' });
+          steps.push({ label: 'Barang diserahkan ke klien', done: false, note: '', hint: 'serahkan barang lalu tandai diserahkan' });
+          if (inv.status === 'Paid' || inv.status === 'DP') {
+            const key = (inv.date || '').slice(0, 7);
+            if (/^\d{4}-\d{2}$/.test(key)) {
+              const pay = appState.tax && appState.tax.payments && appState.tax.payments[key];
+              const m = computeTaxYear(parseInt(key.slice(0, 4), 10)).months.find(x => x.key === key);
+              steps.push({ label: `PPh masa ${MONTHS_ID[parseInt(key.slice(5, 7), 10) - 1]} ${key.slice(0, 4)}`, done: !!pay, note: pay ? 'sudah disetor' : (m ? `jatuh tempo ${formatDateID(m.due)}` : ''), hint: 'setor PPh lewat Coretax' });
+            }
+          }
+          const next = steps.find(st => !st.done);
+          return { nomor: inv.number, klien: inv.clientName, steps: steps.map(({ label, done, note }) => ({ label, done, note })), next: next ? next.hint : '' };
+        });
+    }
+
+    // Items still to buy, per invoice. Invoices without a Belanja list yet (last 90 days) list their goods items.
+    function buildBotShoppingList() {
+      const today = getTodayISO();
+      return appState.invoices
+        .filter(inv => inv.status !== 'Draft')
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id))
+        .map(inv => {
+          let items;
+          if (Array.isArray(inv.purchases)) {
+            items = inv.purchases.filter(r => r.status === 'todo' && !isServiceItem({ desc: r.desc }))
+              .map(r => ({ key: `r:${r.id}`, desc: r.desc, qty: Number(r.qty) || 1, est: Math.round(Number(r.estUnitCost) || 0) }));
+          } else if ((new Date(today) - new Date(inv.date || today)) / 86400000 <= 90) {
+            items = (inv.items || []).map((it, idx) => ({ it, idx })).filter(x => !isServiceItem(x.it))
+              .map(x => ({ key: `i:${x.idx}`, desc: x.it.desc, qty: Number(x.it.qty) || 1, est: Math.round(Number(x.it.costPrice) || 0) }));
+          } else {
+            items = [];
+          }
+          return { invoiceId: inv.id, nomor: inv.number, klien: inv.clientName, items };
+        })
+        .filter(g => g.items.length)
+        .slice(0, 10);
+    }
+
     function buildBotPayload() {
       const year = new Date().getFullYear();
       const { lr, neraca } = calculateFinancials(String(year));
@@ -5089,6 +5205,13 @@
         invoiceBelumLunas: open,
         belumDiserahkan: notDelivered,
         pajak: { omzetTahun: computeTaxYear(year).omzet, bulan: taxMonths },
+        belanja: buildBotShoppingList(),
+        penerimaan: buildBotReceivingList(),
+        todo: buildBotTodo(),
+        invoiceList: appState.invoices.slice()
+          .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id))
+          .slice(0, 25)
+          .map(inv => ({ nomor: inv.number, klien: inv.clientName, status: inv.status, total: computeInvoiceTotals(inv).grandTotal, tanggal: inv.date })),
       };
       const transactions = appState.transactions.slice()
         .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
@@ -5131,6 +5254,7 @@
       setVal('tg-company', t.company);
       document.getElementById('tg-notify').checked = t.notify;
       document.getElementById('tg-autosync').checked = t.autoSync;
+      document.getElementById('tg-savepdf').checked = t.savePdf;
       const badge = document.getElementById('tg-status-badge');
       const status = document.getElementById('tg-status');
       if (!botReady()) {
@@ -5157,6 +5281,7 @@
       t.company = (document.getElementById('tg-company').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '')) || defaultCompanyCode();
       t.notify = document.getElementById('tg-notify').checked;
       t.autoSync = document.getElementById('tg-autosync').checked;
+      t.savePdf = document.getElementById('tg-savepdf').checked;
       t.lastError = '';
       return t;
     }
@@ -5204,6 +5329,41 @@
       }
     }
 
+    /* ---------- PDFs to the bot's Drive (and optionally to Telegram) ---------- */
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result).split(',')[1] || '');
+        r.onerror = () => reject(r.error);
+        r.readAsDataURL(blob);
+      });
+    }
+
+    async function uploadPdfToBot(blob, filename, send) {
+      const kind = { invoice: 'invoice', receipt: 'kwitansi', handover: 'serah-terima' }[currentPrintMode] || 'invoice';
+      const invoice = (currentPrintInvoice && currentPrintInvoice.number) || 'Umum';
+      return botCall('savePdf', { filename, kind, invoice, base64: await blobToBase64(blob), send: !!send });
+    }
+
+    async function sendPdfToTelegram() {
+      if (!botReady()) { showToast('Atur dulu Asisten Telegram di Pengaturan.', 'error'); return; }
+      if (!isPdfLibReady()) { showToast('Library PDF belum termuat. Muat ulang halaman.', 'error'); return; }
+      const btn = document.getElementById('btn-send-telegram');
+      const original = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = 'Mengirim…';
+      try {
+        const blob = await generateInvoicePdfBlob();
+        await uploadPdfToBot(blob, getInvoicePdfFilename(), true);
+        showToast('PDF terkirim ke Telegram dan tersimpan di Google Drive.', 'success');
+      } catch (err) {
+        showToast(`Gagal mengirim: ${err.message || err}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = original;
+      }
+    }
+
     /* ---------- Import dari Telegram ---------- */
     let tgEntries = [];
 
@@ -5226,7 +5386,7 @@
       body.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-slate-500">Mengambil catatan dari Telegram…</td></tr>';
       try {
         const r = await botCall('pull');
-        tgEntries = (r.entries || []).map(e => ({ ...e, existing: appState.transactions.some(tx => tx.telegramId === e.id) }));
+        tgEntries = (r.entries || []).map(e => ({ ...e, existing: telegramAlreadyImported(e.id), target: findTelegramPurchaseRow(e.link) || findTelegramReceivingRow(e.link) }));
         renderTelegramImport();
       } catch (err) {
         body.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-rose-700">Gagal mengambil data: ${escapeHTML(err.message || err)}</td></tr>`;
@@ -5247,11 +5407,17 @@
         <tr class="${e.existing ? 'bg-slate-50 opacity-70' : ''}">
           <td class="py-2 px-3 text-center align-top"><input type="checkbox" data-tg-row="${i}" ${e.existing ? '' : 'checked'} class="mt-2 w-4 h-4 rounded border-slate-300 text-blue-700" /></td>
           <td class="py-2 px-3 align-top"><input type="date" data-tg-field="date" data-i="${i}" value="${escapeHTML(e.date)}" class="${cls}" /></td>
-          <td class="py-2 px-3 align-top"><select data-tg-field="category" data-i="${i}" class="${cls}">${options(e.category)}</select></td>
-          <td class="py-2 px-3 align-top"><input type="number" min="1" step="1" data-tg-field="amount" data-i="${i}" value="${Math.round(e.amount)}" class="${cls} text-right" /></td>
+          <td class="py-2 px-3 align-top">
+            <select data-tg-field="category" data-i="${i}" class="${cls}" ${e.target ? 'disabled' : ''}>${options(e.category)}</select>
+            ${e.target ? `<div class="text-[11px] font-semibold text-violet-700 mt-1">${e.target.kind === 'receiving' ? 'Dicatat di Serah Terima' : 'Dicentang di Daftar Belanja'} ${escapeHTML(e.target.inv.number)}</div>` : ''}
+          </td>
+          <td class="py-2 px-3 align-top">${e.target && e.target.kind === 'receiving'
+            ? '<div class="pt-1.5 text-right text-slate-400">—</div>'
+            : `<input type="number" min="1" step="1" data-tg-field="amount" data-i="${i}" value="${Math.round(e.amount)}" class="${cls} text-right" />`}</td>
           <td class="py-2 px-3 align-top">
             <input type="text" data-tg-field="description" data-i="${i}" value="${escapeHTML(e.description)}" class="${cls}" />
-            <div class="text-[11px] text-slate-500 mt-0.5">dari ${escapeHTML(e.from || 'Telegram')}, ${escapeHTML(e.createdAt)}${e.existing ? ' · <strong>sudah ada di Buku Kas</strong>' : ''}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">dari ${escapeHTML(e.from || 'Telegram')}, ${escapeHTML(e.createdAt)}${e.existing ? ' · <strong>sudah diimport</strong>' : ''}</div>
+            ${proofLinksHTML(e.proof, '📎', 'Bukti')}
           </td>
           <td class="py-2 px-3 align-top"><input type="text" data-tg-field="reference" data-i="${i}" value="${escapeHTML(e.reference || '')}" class="${cls} font-mono text-xs" /></td>
         </tr>`).join('');
@@ -5272,17 +5438,77 @@
       return picked;
     }
 
+    function telegramAlreadyImported(id) {
+      return appState.transactions.some(tx => tx.telegramId === id)
+        || appState.invoices.some(inv => (inv.purchases || []).some(r => r.telegramId === id)
+          || ((inv.receiving && inv.receiving.items) || []).some(r => r.telegramId === id));
+    }
+
+    function findTelegramReceivingRow(link) {
+      if (!link || link.kind !== 'receiving') return null;
+      const inv = appState.invoices.find(i => i.id === link.invoiceId);
+      if (!inv) return null;
+      ensureReceivingList(inv);
+      const row = inv.receiving.items.find(r => r.itemIndex === Number(link.itemIndex));
+      return row ? { inv, row, kind: 'receiving' } : null;
+    }
+
+    function findTelegramPurchaseRow(link) {
+      if (!link || link.kind !== 'purchase') return null;
+      const inv = appState.invoices.find(i => i.id === link.invoiceId);
+      if (!inv) return null;
+      ensurePurchaseList(inv);
+      const key = String(link.key || '');
+      const row = key.startsWith('r:') ? inv.purchases.find(r => r.id === key.slice(2))
+        : key.startsWith('i:') ? inv.purchases.find(r => r.itemIndex === parseInt(key.slice(2), 10))
+        : null;
+      return row ? { inv, row, kind: 'purchase' } : null;
+    }
+
     async function importTelegramSelected() {
       const picked = readTelegramSelection();
       if (!picked.length) { showToast('Pilih minimal satu catatan.', 'error'); return; }
-      const bad = picked.find(p => !/^\d{4}-\d{2}-\d{2}$/.test(p.date) || !(p.amount > 0) || !CATEGORY_META[p.category]);
+      const bad = picked.find(p => p.entry.target && p.entry.target.kind === 'receiving'
+        ? !/^\d{4}-\d{2}-\d{2}$/.test(p.date)
+        : (!/^\d{4}-\d{2}-\d{2}$/.test(p.date) || !(p.amount > 0) || !CATEGORY_META[p.category]));
       if (bad) { showToast('Periksa tanggal, kategori, dan nominal setiap catatan yang dipilih.', 'error'); return; }
       let added = 0;
+      let ticked = 0;
       picked.forEach(p => {
-        if (appState.transactions.some(tx => tx.telegramId === p.entry.id)) return;
+        if (telegramAlreadyImported(p.entry.id)) return;
+        const proof = Array.isArray(p.entry.proof) ? p.entry.proof : [];
+        const recv = findTelegramReceivingRow(p.entry.link);
+        if (recv) {
+          const L = p.entry.link;
+          recv.row.include = true;
+          recv.row.received = Math.max(0, Number(L.received) || 0);
+          recv.row.condition = CONDITION_LABELS[L.condition] ? L.condition : 'baik';
+          recv.row.checked = true;
+          if (L.serial) recv.row.serial = recv.row.serial ? `${recv.row.serial}; ${L.serial}` : L.serial;
+          recv.row.photos = (recv.row.photos || []).concat(proof);
+          recv.row.telegramId = p.entry.id;
+          checkReceivingDone(recv.inv);
+          ticked++;
+          return;
+        }
+        const target = findTelegramPurchaseRow(p.entry.link);
+        if (target) {
+          const qty = Number(target.row.qty) || Number(p.entry.link.qty) || 1;
+          target.row.unitPrice = Math.max(1, Math.round(p.amount / qty));
+          target.row.status = 'bought';
+          target.row.date = p.date;
+          if (p.entry.link.supplier) target.row.supplier = p.entry.link.supplier;
+          target.row.telegramId = p.entry.id;
+          target.row.proofUrls = (target.row.proofUrls || []).concat(proof);
+          syncPurchaseTransactions(target.inv);
+          checkShoppingDone(target.inv);
+          ticked++;
+          return;
+        }
         appState.transactions.push({
           id: generateId('tx'), date: p.date, category: p.category, amount: p.amount,
           description: p.description || CATEGORY_META[p.category].label, reference: p.reference, invoiceId: null, telegramId: p.entry.id,
+          proofUrls: proof,
         });
         added++;
       });
@@ -5295,7 +5521,7 @@
       }
       tgEntries = tgEntries.filter(e => !picked.some(p => p.entry.id === e.id));
       renderTelegramImport();
-      showToast(`${added} transaksi dari Telegram masuk Buku Kas.`, 'success');
+      showToast(`${added + ticked} catatan dari Telegram diimport${ticked ? ` (${ticked} dicentang di Daftar Belanja / Serah Terima)` : ''}.`, 'success');
     }
 
     async function rejectTelegramSelected() {
