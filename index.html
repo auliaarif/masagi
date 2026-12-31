@@ -187,6 +187,13 @@
           </svg>
           Serah Terima
         </button>
+        <button type="button" data-tab="pajak" onclick="switchTab('pajak')" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 transition rounded-t-lg flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+          </svg>
+          Pajak
+          <span id="nav-tax-due" class="ml-0.5 text-xs bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full hidden">0</span>
+        </button>
         <button type="button" data-tab="pengaturan" onclick="switchTab('pengaturan')" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 transition rounded-t-lg flex items-center gap-2">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -388,7 +395,13 @@
       <!-- Transaction List Card -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <h3 class="text-base font-bold text-slate-900">Daftar Transaksi</h3>
+          <div class="flex flex-wrap items-center gap-3">
+            <h3 class="text-base font-bold text-slate-900">Daftar Transaksi</h3>
+            <button type="button" onclick="openTelegramImport()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-sky-800 bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-lg transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.94 4.3a1 1 0 00-1.37-1.08L2.9 10.1a1 1 0 00.07 1.88l4.4 1.4 1.7 5.36a1 1 0 001.66.4l2.45-2.4 4.42 3.25a1 1 0 001.57-.6l2.77-14.1zM9.7 13.6l7.6-6.7-6.1 7.9-.3 3.1-1.2-4.3z"/></svg>
+              Import dari Telegram
+            </button>
+          </div>
           <div class="flex flex-wrap items-center gap-2">
             <div class="relative flex-1 sm:flex-none">
               <input type="text" id="tx-search" oninput="renderTransactions()" placeholder="Cari keterangan / ref..." class="w-full sm:w-56 pl-9 pr-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
@@ -683,6 +696,76 @@
     </section>
 
     <!-- =================================================================== -->
+    <!-- TAB: PAJAK (PPh Final 0,5% UMKM, monthly)                           -->
+    <!-- =================================================================== -->
+    <section id="tab-pajak" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+        <div class="max-w-2xl">
+          <h2 class="text-lg font-bold text-slate-900">Pajak: PPh Final 0,5% (UMKM)</h2>
+          <p class="text-sm text-slate-500 mt-0.5">
+            Dibayar <strong>setiap bulan</strong>: 0,5% × omzet bulan itu, paling lambat <strong>tanggal 15 bulan berikutnya</strong> lewat kode billing di Coretax.
+            Setelah dibayar, SPT Masa dianggap sudah dilaporkan. Total setahun dilaporkan di SPT Tahunan.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="tax-year-select" class="text-sm font-medium text-slate-700">Tahun:</label>
+          <select id="tax-year-select" onchange="renderTax()" class="px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></select>
+        </div>
+      </div>
+
+      <div id="tax-summary" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-700">
+            <label class="inline-flex items-center gap-2">
+              <span class="text-xs font-semibold text-slate-600">Jenis wajib pajak:</span>
+              <select id="tax-payer-type" onchange="setTaxOption('payerType', this.value)" class="px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                <option value="pt_perorangan">PT Perorangan</option>
+                <option value="orang_pribadi">Orang Pribadi (bebas omzet Rp500 juta pertama)</option>
+                <option value="lainnya">PT / CV biasa (cek kelayakan)</option>
+              </select>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="tax-include-other" onchange="setTaxOption('includeOther', this.checked)" class="w-4 h-4 rounded border-slate-300 text-blue-700" />
+              Hitung Pendapatan Lain-lain sebagai omzet
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="tax-autobook" onchange="setTaxOption('autoBook', this.checked)" class="w-4 h-4 rounded border-slate-300 text-blue-700" />
+              Catat pembayaran ke Buku Kas (Beban Lain-lain)
+            </label>
+          </div>
+        </div>
+        <div id="tax-type-warning" class="hidden mx-4 sm:mx-5 mt-4 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[1000px]">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                <th class="py-3 px-3">Masa</th>
+                <th class="py-3 px-3 text-right">Omzet Bruto</th>
+                <th class="py-3 px-3 text-right">PPh 0,5%</th>
+                <th class="py-3 px-3">Jatuh Tempo</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3 w-36">Tgl Setor</th>
+                <th class="py-3 px-3 w-36 text-right">Jumlah Disetor</th>
+                <th class="py-3 px-3 w-48">NTPN / No. Bukti Potong</th>
+                <th class="py-3 px-3 text-center w-40">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tax-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tfoot id="tax-table-foot" class="border-t-2 border-slate-300 text-sm font-bold"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="text-xs text-slate-500 space-y-1 max-w-4xl">
+        <p>Omzet dihitung dari transaksi Pendapatan dan Pendapatan Jasa di Buku Kas menurut tanggalnya (termasuk invoice yang Lunas atau DP). PPh dibulatkan ke bawah ke rupiah penuh.</p>
+        <p>Jika tanggal 15 jatuh pada hari libur nasional, batasnya hari kerja berikutnya (aplikasi hanya menggeser akhir pekan). Jika klien memotong PPh 0,5% dan memberi bukti potong, pilih <em>Dipotong klien</em> dan isi nomor bukti potongnya.</p>
+        <p>Ini alat bantu hitung, bukan nasihat pajak. Cocokkan dengan Coretax atau konsultan pajak Anda.</p>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
     <!-- TAB 4: PENGATURAN (PROFIL USAHA)                                    -->
     <!-- =================================================================== -->
     <section id="tab-pengaturan" class="tab-panel hidden space-y-6">
@@ -763,6 +846,47 @@
             <button type="submit" class="px-5 py-2.5 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-lg transition shadow-xs">
               Simpan Pengaturan
             </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Telegram assistant -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden max-w-3xl">
+        <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Asisten Telegram</h3>
+            <p class="text-xs text-slate-500">Kirim notifikasi ke Telegram, salin data ke Google Sheet untuk dijawab bot, dan import catatan dari chat.</p>
+          </div>
+          <span id="tg-status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">Belum diatur</span>
+        </div>
+        <form id="tg-form" onsubmit="handleBotSettingsSubmit(event)" class="p-5 sm:p-6 space-y-4">
+          <div>
+            <label for="tg-url" class="block text-xs font-semibold text-slate-700 mb-1">URL Web App (Google Apps Script)</label>
+            <input type="url" id="tg-url" placeholder="https://script.google.com/macros/s/…/exec" class="w-full px-3.5 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="sm:col-span-2">
+              <label for="tg-secret" class="block text-xs font-semibold text-slate-700 mb-1">Kunci rahasia (sama dengan APP_SECRET di Apps Script)</label>
+              <div class="flex gap-2">
+                <input type="text" id="tg-secret" autocomplete="off" spellcheck="false" placeholder="Minimal 8 karakter" class="flex-1 min-w-0 px-3.5 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                <button type="button" onclick="generateBotSecret()" class="shrink-0 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition">Buat acak</button>
+                <button type="button" onclick="copyBotSecret()" class="shrink-0 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition">Salin</button>
+              </div>
+            </div>
+            <div>
+              <label for="tg-company" class="block text-xs font-semibold text-slate-700 mb-1">Kode perusahaan di bot</label>
+              <input type="text" id="tg-company" placeholder="masagi" class="w-full px-3.5 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-700">
+            <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="tg-notify" class="w-4 h-4 rounded border-slate-300 text-blue-700" /> Kirim notifikasi aktivitas</label>
+            <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="tg-autosync" class="w-4 h-4 rounded border-slate-300 text-blue-700" /> Salin data ke Google Sheet otomatis</label>
+          </div>
+          <p id="tg-status" class="text-xs text-slate-500"></p>
+          <div class="flex flex-wrap justify-end gap-2">
+            <button type="button" onclick="testBotConnection()" class="px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition">Tes koneksi</button>
+            <button type="button" onclick="syncToBot(false)" class="px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition">Sinkronkan sekarang</button>
+            <button type="submit" class="px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-lg transition shadow-xs">Simpan</button>
           </div>
         </form>
       </div>
@@ -1185,6 +1309,45 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- MODAL: IMPORT DARI TELEGRAM                                           -->
+  <!-- ===================================================================== -->
+  <div id="tg-import-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs overflow-y-auto p-4 sm:p-6 no-print">
+    <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden my-4">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Import dari Telegram</h3>
+          <p id="tg-import-sub" class="text-xs text-slate-500">Periksa catatan dari chat sebelum masuk Buku Kas.</p>
+        </div>
+        <button type="button" onclick="closeTelegramImport()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg" aria-label="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[860px]">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+              <th class="py-3 px-3 w-10 text-center"><input type="checkbox" id="tg-import-all" onchange="toggleAllTelegramRows(this.checked)" class="w-4 h-4 rounded border-slate-300 text-blue-700" /></th>
+              <th class="py-3 px-3 w-36">Tanggal</th>
+              <th class="py-3 px-3 w-56">Kategori</th>
+              <th class="py-3 px-3 w-36 text-right">Nominal</th>
+              <th class="py-3 px-3">Keterangan</th>
+              <th class="py-3 px-3 w-36">Referensi</th>
+            </tr>
+          </thead>
+          <tbody id="tg-import-body" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+      <div class="px-6 py-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onclick="refreshTelegramImport()" class="text-xs font-semibold text-blue-700 hover:text-blue-800">Muat ulang</button>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="rejectTelegramSelected()" class="px-4 py-2 text-sm font-semibold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 rounded-lg transition">Tolak yang dipilih</button>
+          <button type="button" onclick="importTelegramSelected()" class="px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition shadow-xs">Import yang dipilih</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- MODAL: SELESAI (save encrypted backup, then wipe this browser)        -->
   <!-- ===================================================================== -->
   <div id="finish-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
@@ -1444,6 +1607,7 @@
         appState.lastSaved = new Date().toISOString();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
         updateHeaderStatus();
+        if (markDirty && typeof scheduleBotSync === 'function') scheduleBotSync();
       } catch (err) {
         console.error('Gagal menyimpan ke localStorage:', err);
         showToast('Gagal menyimpan otomatis ke browser.', 'error');
@@ -1575,6 +1739,7 @@
         const encryptedObj = await encryptObjectAES({ ...appState, unexported: false }, pass);
         triggerDownloadBlob(JSON.stringify(encryptedObj, null, 2), '-encrypted', popup);
         markExported();
+        if (botReady() && getBotCfg().autoSync) syncToBot(true); // bot keeps the latest figures after this browser is wiped
         lastFinishFilename = filename;
         showFinishStep('wipe');
         showToast('Backup terenkripsi diunduh.', 'success');
@@ -2480,6 +2645,11 @@
           };
           // Purchase bookings: push the new amount/date back into the shopping list
           const linked = appState.transactions[idx];
+          if (linked.taxPeriod && appState.tax && appState.tax.payments && appState.tax.payments[linked.taxPeriod]) {
+            appState.tax.payments[linked.taxPeriod].amount = Math.round(amount);
+            appState.tax.payments[linked.taxPeriod].date = date;
+            syncTaxTransactions();
+          }
           if (linked.purchaseId) {
             const pInv = appState.invoices.find(i => i.id === linked.purchaseInvoiceId);
             const pRow = pInv && (pInv.purchases || []).find(p => p.id === linked.purchaseId);
@@ -2549,7 +2719,8 @@
       if (!tx) return;
       const extraNote = tx.invoiceId
         ? ' (Transaksi ini terhubung dengan Invoice yang Lunas).'
-        : tx.purchaseId ? ' Item terkait di Daftar Belanja akan kembali berstatus belum dibeli.' : '';
+        : tx.purchaseId ? ' Item terkait di Daftar Belanja akan kembali berstatus belum dibeli.'
+        : tx.taxPeriod ? ' Masa pajak terkait di tab Pajak akan kembali berstatus belum disetor.' : '';
       openConfirmModal(
         'Hapus Transaksi?',
         `Anda yakin ingin menghapus transaksi "${tx.description}" senilai ${formatRupiah(tx.amount)}?${extraNote}`,
@@ -2559,6 +2730,10 @@
           if (tx.invoiceId) {
             const inv = appState.invoices.find(i => i.id === tx.invoiceId);
             if (inv) inv.status = 'Unpaid';
+          }
+          // If it is a tax payment booking, mark that tax period as not paid
+          if (tx.taxPeriod && appState.tax && appState.tax.payments) {
+            delete appState.tax.payments[tx.taxPeriod];
           }
           // If linked to a shopping-list row, mark that row as not bought
           if (tx.purchaseId) {
@@ -2616,6 +2791,7 @@
                 ${tx.reference ? `<span class="text-xs font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">${escapeHTML(tx.reference)}</span>` : ''}
                 ${tx.invoiceId ? `<span class="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">Auto-Invoice</span>` : ''}
                 ${tx.purchaseId ? `<span class="text-[11px] font-semibold text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded">Belanja</span>` : ''}
+                ${tx.taxPeriod ? `<span class="text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">Pajak</span>` : ''}
               </div>
             </td>
             <td class="py-3 px-4">
@@ -3027,6 +3203,17 @@
       saveState();
       closeInvoiceModal();
       refreshAllUI();
+      {
+        const tot = computeInvoiceTotals(invObj);
+        if (!prevInv) {
+          notifyBot(`🧾 Invoice baru ${invObj.number} untuk ${invObj.clientName}: ${formatRupiah(tot.grandTotal)} (${invObj.status}).`);
+        }
+        if (invObj.status === 'Paid' && (!prevInv || prevInv.status !== 'Paid')) {
+          notifyBot(`✅ Invoice ${invObj.number} (${invObj.clientName}) LUNAS ${formatRupiah(tot.grandTotal)}. Kwitansi ${invObj.receiptNumber}.`);
+        } else if (invObj.status === 'DP' && (!prevInv || prevInv.status !== 'DP')) {
+          notifyBot(`💰 DP diterima untuk ${invObj.number} (${invObj.clientName}): ${formatRupiah(tot.downPayment)}. Sisa ${formatRupiah(tot.balanceDue)}.`);
+        }
+      }
       showToast(
         invObj.status === 'Paid'
           ? `Invoice ${invObj.number} disimpan & dicatat di Transaksi. Kwitansi ${invObj.receiptNumber} siap dicetak.`
@@ -3049,7 +3236,10 @@
       syncInvoiceTransaction(inv);
       saveState();
       refreshAllUI();
-      if (inv.status === 'Paid') openPrintModal(inv.id, 'receipt');
+      if (inv.status === 'Paid') {
+        notifyBot(`✅ Invoice ${inv.number} (${inv.clientName}) LUNAS ${formatRupiah(computeInvoiceTotals(inv).grandTotal)}. Kwitansi ${inv.receiptNumber}.`);
+        openPrintModal(inv.id, 'receipt');
+      }
       showToast(
         inv.status === 'Paid'
           ? `Invoice ${inv.number} ditandai Lunas. Kwitansi ${inv.receiptNumber} siap diunduh.`
@@ -3873,6 +4063,15 @@
     // Save now; redraw just after the browser has moved focus (Tab/click), then put the cursor back.
     function commitShoppingChange(inv, focusCell = null) {
       syncPurchaseTransactions(inv);
+      {
+        const s = computePurchaseSummary(inv);
+        if (s.done && !inv.purchaseDoneNotified) {
+          inv.purchaseDoneNotified = true;
+          notifyBot(`🛒 Belanja ${inv.number} lengkap. Modal aktual ${formatRupiah(s.actual)}, profit aktual ${formatRupiah(s.profit)}${s.marginPct !== null ? ` (${s.marginPct}%)` : ''}.`);
+        } else if (!s.done && inv.purchaseDoneNotified) {
+          inv.purchaseDoneNotified = false;
+        }
+      }
       saveState();
       setTimeout(() => {
         const active = document.activeElement;
@@ -4243,6 +4442,18 @@
 
     // Save now; redraw after focus has moved, then restore the cursor (same pattern as Belanja).
     function commitReceivingChange() {
+      {
+        const inv = getActiveRecvInvoice();
+        if (inv && inv.receiving) {
+          const s = computeReceivingSummary(inv);
+          if (s.allOk && !inv.receiving.allOkNotified) {
+            inv.receiving.allOkNotified = true;
+            notifyBot(`📦 Semua barang ${inv.number} (${s.included} item) sudah diterima, lengkap, dan dicek.`);
+          } else if (!s.allOk && inv.receiving.allOkNotified) {
+            inv.receiving.allOkNotified = false;
+          }
+        }
+      }
       saveState();
       setTimeout(() => {
         const active = document.activeElement;
@@ -4297,6 +4508,7 @@
       ho.deliveredAt = ho.delivered ? (ho.date || getTodayISO()) : '';
       if (ho.delivered && !ho.date) ho.date = ho.deliveredAt;
       commitReceivingChange();
+      if (ho.delivered) notifyBot(`🤝 Serah terima ${inv.number} ke ${ho.receiverName || inv.clientName} selesai${ho.number ? ` (${ho.number})` : ''}.`);
       showToast(ho.delivered ? `Invoice ${inv.number} ditandai sudah diserahkan.` : 'Status diserahkan dibatalkan.', 'info');
     }
 
@@ -4511,6 +4723,595 @@
     }
 
     /* =====================================================================
+     * 7D. TAB PAJAK (PPh Final 0,5% UMKM — PP 55/2022 as amended by PP 20/2026)
+     * appState.tax = {
+     *   payerType: 'pt_perorangan' | 'orang_pribadi' | 'lainnya',
+     *   includeOther: bool, autoBook: bool,
+     *   payments: { 'YYYY-MM': { status: 'paid'|'withheld', date, amount, ref } }
+     * }
+     * Bookings: transactions with tx.taxPeriod = 'YYYY-MM' (category beban_lain).
+     * ===================================================================== */
+    const TAX_RATE = 0.005;
+    const TAX_OMZET_LIMIT = 4800000000;   // Rp4,8 miliar per tahun pajak
+    const TAX_OP_EXEMPT = 500000000;      // Rp500 juta, orang pribadi only
+    const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    function ensureTaxState() {
+      if (!appState.tax || typeof appState.tax !== 'object') appState.tax = {};
+      const t = appState.tax;
+      if (!['pt_perorangan', 'orang_pribadi', 'lainnya'].includes(t.payerType)) t.payerType = 'pt_perorangan';
+      if (typeof t.includeOther !== 'boolean') t.includeOther = false;
+      if (typeof t.autoBook !== 'boolean') t.autoBook = true;
+      if (!t.payments || typeof t.payments !== 'object') t.payments = {};
+      return t;
+    }
+
+    // Due date: 15th of the next month, moved past Saturday/Sunday (national holidays not known)
+    function taxDueDate(year, monthIdx) {
+      const d = new Date(year, monthIdx + 1, 15);
+      while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+      const p = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    }
+
+    function computeTaxYear(year) {
+      const t = ensureTaxState();
+      const cats = ['pendapatan', 'pendapatan_jasa'].concat(t.includeOther ? ['pendapatan_lain'] : []);
+      const omzet = new Array(12).fill(0);
+      appState.transactions.forEach(tx => {
+        if (!cats.includes(tx.category) || !tx.date || tx.date.slice(0, 4) !== String(year)) return;
+        const m = parseInt(tx.date.slice(5, 7), 10) - 1;
+        if (m >= 0 && m < 12) omzet[m] += Math.round(Number(tx.amount) || 0);
+      });
+
+      const today = getTodayISO();
+      const nowKey = today.slice(0, 7);
+      let cum = 0;
+      const months = omzet.map((o, i) => {
+        const key = `${year}-${String(i + 1).padStart(2, '0')}`;
+        const before = cum;
+        cum += o;
+        let base = o;
+        if (t.payerType === 'orang_pribadi') {
+          base = Math.max(0, cum - TAX_OP_EXEMPT) - Math.max(0, before - TAX_OP_EXEMPT);
+        }
+        const tax = Math.floor(base * TAX_RATE);
+        const due = taxDueDate(year, i);
+        const pay = t.payments[key] || null;
+        let state;
+        if (pay) state = pay.status === 'withheld' ? 'withheld' : 'paid';
+        else if (key > nowKey) state = 'future';
+        else if (key === nowKey) state = 'running';
+        else if (tax <= 0) state = 'nil';
+        else if (today > due) state = 'overdue';
+        else state = 'due';
+        return { key, monthIdx: i, omzet: o, base, tax, due, pay, state, cumOmzet: cum };
+      });
+
+      const sum = (f) => months.reduce((a, m) => a + f(m), 0);
+      return {
+        months,
+        omzet: cum,
+        tax: sum(m => m.tax),
+        settled: sum(m => (m.pay ? Math.round(Number(m.pay.amount) || 0) : 0)),
+        outstanding: sum(m => (['due', 'overdue', 'running'].includes(m.state) ? m.tax : 0)),
+        overdueCount: months.filter(m => m.state === 'overdue').length,
+        dueCount: months.filter(m => m.state === 'due').length,
+      };
+    }
+
+    function syncTaxTransactions() {
+      const t = ensureTaxState();
+      const keys = Object.keys(t.payments);
+      keys.forEach(key => {
+        const pay = t.payments[key];
+        const idx = appState.transactions.findIndex(tx => tx.taxPeriod === key);
+        const amount = Math.round(Number(pay.amount) || 0);
+        if (t.autoBook && amount > 0) {
+          const [y, m] = key.split('-');
+          const txData = {
+            id: idx !== -1 ? appState.transactions[idx].id : generateId('tx'),
+            date: pay.date || getTodayISO(),
+            category: 'beban_lain',
+            amount,
+            description: `PPh Final 0,5% masa ${MONTHS_ID[parseInt(m, 10) - 1]} ${y}${pay.status === 'withheld' ? ' (dipotong klien)' : ''}`,
+            reference: pay.ref || 'PPh Final',
+            invoiceId: null,
+            taxPeriod: key,
+          };
+          if (idx !== -1) appState.transactions[idx] = txData;
+          else appState.transactions.push(txData);
+        } else if (idx !== -1) {
+          appState.transactions.splice(idx, 1);
+        }
+      });
+      // remove bookings whose payment record is gone
+      appState.transactions = appState.transactions.filter(tx => !tx.taxPeriod || t.payments[tx.taxPeriod]);
+    }
+
+    function commitTaxChange() {
+      syncTaxTransactions();
+      saveState();
+      setTimeout(() => {
+        const active = document.activeElement;
+        const cell = active && active.dataset ? active.dataset.cell : null;
+        refreshAllUI();
+        if (cell) {
+          const el = document.querySelector(`[data-cell="${cell}"]`);
+          if (el) el.focus();
+        }
+      }, 0);
+    }
+
+    function setTaxOption(field, value) {
+      const t = ensureTaxState();
+      t[field] = value;
+      commitTaxChange();
+    }
+
+    function markTaxPeriod(key, status) {
+      const t = ensureTaxState();
+      const year = parseInt(key.slice(0, 4), 10);
+      const row = computeTaxYear(year).months.find(m => m.key === key);
+      t.payments[key] = {
+        status,
+        date: getTodayISO(),
+        amount: row ? row.tax : 0,
+        ref: (t.payments[key] && t.payments[key].ref) || '',
+      };
+      commitTaxChange();
+      {
+        const [ty, tm] = key.split('-');
+        notifyBot(`🏛️ PPh Final masa ${MONTHS_ID[parseInt(tm, 10) - 1]} ${ty} ${status === 'withheld' ? 'dipotong klien' : 'disetor'}: ${formatRupiah(t.payments[key].amount)}.`);
+      }
+      showToast(status === 'withheld'
+        ? 'Ditandai dipotong klien. Isi nomor bukti potongnya.'
+        : 'Ditandai sudah disetor. Isi NTPN dari bukti bayar.', 'success');
+    }
+
+    function clearTaxPeriod(key) {
+      const t = ensureTaxState();
+      delete t.payments[key];
+      commitTaxChange();
+    }
+
+    function updateTaxPayment(key, field, value) {
+      const t = ensureTaxState();
+      const pay = t.payments[key];
+      if (!pay) return;
+      if (field === 'amount') pay.amount = Math.max(0, Math.round(parseFloat(value) || 0));
+      else if (field === 'date') pay.date = value || getTodayISO();
+      else if (field === 'ref') pay.ref = String(value || '').trim();
+      commitTaxChange();
+    }
+
+    function renderTax() {
+      const t = ensureTaxState();
+      const sel = document.getElementById('tax-year-select');
+      const years = getAvailableYears();
+      const prev = sel.value;
+      sel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+      sel.value = years.map(String).includes(prev) ? prev : String(new Date().getFullYear());
+      const year = parseInt(sel.value, 10);
+
+      document.getElementById('tax-payer-type').value = t.payerType;
+      document.getElementById('tax-include-other').checked = t.includeOther;
+      document.getElementById('tax-autobook').checked = t.autoBook;
+
+      const warn = document.getElementById('tax-type-warning');
+      warn.classList.toggle('hidden', t.payerType !== 'lainnya');
+      warn.textContent = 'Sejak PP 20/2026, PT biasa, CV, dan firma yang baru terdaftar tidak bisa lagi memakai tarif 0,5%; yang sudah terdaftar hanya sampai masa berlakunya habis. Pastikan dulu status perusahaan ini ke konsultan pajak atau Kring Pajak 1500200.';
+
+      const r = computeTaxYear(year);
+
+      // Nav badge: periods due or overdue in any year that has activity this year
+      const nowYear = new Date().getFullYear();
+      const badgeData = [nowYear - 1, nowYear].map(y => computeTaxYear(y)).reduce((n, d) => n + d.overdueCount + d.dueCount, 0);
+      const badge = document.getElementById('nav-tax-due');
+      badge.textContent = badgeData;
+      badge.classList.toggle('hidden', badgeData === 0);
+
+      const limitPct = Math.min(100, (r.omzet / TAX_OMZET_LIMIT) * 100);
+      const card = (label, value, sub = '', valueCls = 'text-slate-900') => `
+        <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-xs">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">${label}</div>
+          <div class="mt-1 text-lg font-bold ${valueCls}">${value}</div>
+          ${sub ? `<div class="text-[11px] text-slate-500 mt-0.5">${sub}</div>` : ''}
+        </div>`;
+      document.getElementById('tax-summary').innerHTML = [
+        card(`Omzet ${year}`, formatRupiah(r.omzet), t.payerType === 'orang_pribadi' ? `Rp500 juta pertama bebas pajak` : 'Dasar pengenaan pajak'),
+        card('PPh Final Terutang', formatRupiah(r.tax), '0,5% × omzet per bulan'),
+        card('Sudah Disetor / Dipotong', formatRupiah(r.settled), '', 'text-emerald-700'),
+        card('Belum Disetor', formatRupiah(r.outstanding),
+          r.overdueCount ? `${r.overdueCount} masa terlambat` : r.dueCount ? `${r.dueCount} masa menunggu jatuh tempo` : 'Tidak ada tunggakan',
+          r.overdueCount ? 'text-rose-700' : 'text-slate-900'),
+        `<div class="bg-white rounded-xl border ${r.omzet > TAX_OMZET_LIMIT ? 'border-rose-300' : 'border-slate-200'} px-4 py-3 shadow-xs col-span-2 lg:col-span-1">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Batas Rp4,8 Miliar</div>
+          <div class="mt-1 text-lg font-bold ${r.omzet > TAX_OMZET_LIMIT ? 'text-rose-700' : 'text-slate-900'}">${limitPct.toFixed(1)}%</div>
+          <div class="mt-1.5 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full ${r.omzet > TAX_OMZET_LIMIT ? 'bg-rose-500' : limitPct > 80 ? 'bg-amber-500' : 'bg-blue-600'}" style="width:${limitPct}%"></div></div>
+          <div class="text-[11px] mt-1 ${r.omzet > TAX_OMZET_LIMIT ? 'text-rose-700 font-semibold' : 'text-slate-500'}">${r.omzet > TAX_OMZET_LIMIT ? 'Melewati batas: tahun depan tidak bisa lagi memakai 0,5%' : `Sisa ${formatRupiah(TAX_OMZET_LIMIT - r.omzet)}`}</div>
+        </div>`,
+      ].join('');
+
+      const stateView = {
+        paid: ['Sudah disetor', 'text-emerald-700 bg-emerald-50 border-emerald-200'],
+        withheld: ['Dipotong klien', 'text-teal-700 bg-teal-50 border-teal-200'],
+        overdue: ['Terlambat', 'text-rose-700 bg-rose-50 border-rose-200'],
+        due: ['Belum disetor', 'text-amber-800 bg-amber-50 border-amber-200'],
+        running: ['Bulan berjalan', 'text-blue-700 bg-blue-50 border-blue-200'],
+        nil: ['Tidak ada omzet', 'text-slate-500 bg-slate-50 border-slate-200'],
+        future: ['—', 'text-slate-400 bg-white border-slate-200'],
+      };
+      const inputCls = 'w-full px-2 py-1 text-xs border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-white';
+
+      document.getElementById('tax-table-body').innerHTML = r.months.map(m => {
+        const [label, cls] = stateView[m.state];
+        const pay = m.pay;
+        const settledDiff = pay ? Math.round(Number(pay.amount) || 0) - m.tax : 0;
+        const canMark = ['due', 'overdue', 'running', 'nil'].includes(m.state) && m.tax > 0;
+        const rowBg = m.state === 'overdue' ? 'bg-rose-50/40' : pay ? 'bg-emerald-50/30' : m.state === 'future' ? 'opacity-50' : '';
+        return `
+          <tr class="${rowBg}">
+            <td class="py-2.5 px-3 font-medium text-slate-900 whitespace-nowrap">${MONTHS_ID[m.monthIdx]} ${year}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">${m.omzet ? formatRupiah(m.omzet) : '<span class="text-slate-400">—</span>'}
+              ${t.payerType === 'orang_pribadi' && m.omzet && m.base !== m.omzet ? `<div class="text-[11px] text-slate-500">dikenai ${formatRupiah(m.base)}</div>` : ''}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap font-semibold">${m.tax ? formatRupiah(m.tax) : '<span class="text-slate-400">—</span>'}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${m.state === 'future' ? '' : formatDateID(m.due)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold border ${cls}">${label}</span>
+              ${pay && settledDiff !== 0 ? `<div class="text-[11px] mt-0.5 ${settledDiff < 0 ? 'text-rose-700' : 'text-slate-500'}">${settledDiff < 0 ? `Kurang ${formatRupiah(-settledDiff)}` : `Lebih ${formatRupiah(settledDiff)}`}</div>` : ''}
+            </td>
+            <td class="py-2.5 px-3">${pay ? `<input type="date" data-cell="t${m.key}:date" value="${pay.date || ''}" onchange="updateTaxPayment('${m.key}', 'date', this.value)" class="${inputCls}" />` : ''}</td>
+            <td class="py-2.5 px-3">${pay ? `<input type="number" min="0" step="1" data-cell="t${m.key}:amount" value="${Math.round(Number(pay.amount) || 0)}" onchange="updateTaxPayment('${m.key}', 'amount', this.value)" class="${inputCls} text-right" />` : ''}</td>
+            <td class="py-2.5 px-3">${pay ? `<input type="text" data-cell="t${m.key}:ref" value="${escapeHTML(pay.ref || '')}" placeholder="${pay.status === 'withheld' ? 'No. bukti potong' : 'NTPN'}" onchange="updateTaxPayment('${m.key}', 'ref', this.value)" class="${inputCls} font-mono" />` : ''}</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              ${pay
+                ? `<button type="button" data-cell="t${m.key}:clear" onclick="clearTaxPeriod('${m.key}')" class="px-2 py-1 text-[11px] font-semibold text-slate-600 border border-slate-200 hover:bg-slate-100 rounded-md transition">Batalkan</button>`
+                : canMark
+                  ? `<div class="inline-flex gap-1">
+                       <button type="button" onclick="markTaxPeriod('${m.key}', 'paid')" class="px-2 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-md transition">Sudah setor</button>
+                       <button type="button" onclick="markTaxPeriod('${m.key}', 'withheld')" class="px-2 py-1 text-[11px] font-semibold text-teal-800 bg-teal-50 border border-teal-200 hover:bg-teal-100 rounded-md transition" title="Klien memotong PPh 0,5% dan memberi bukti potong">Dipotong klien</button>
+                     </div>`
+                  : ''}
+            </td>
+          </tr>`;
+      }).join('');
+
+      document.getElementById('tax-table-foot').innerHTML = `
+        <tr class="bg-slate-50">
+          <td class="py-3 px-3">Total ${year}</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap">${formatRupiah(r.omzet)}</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap">${formatRupiah(r.tax)}</td>
+          <td class="py-3 px-3"></td>
+          <td class="py-3 px-3 text-xs font-semibold text-slate-600" colspan="2">Disetor/dipotong: ${formatRupiah(r.settled)}</td>
+          <td class="py-3 px-3"></td>
+          <td class="py-3 px-3 text-xs font-semibold ${r.outstanding ? 'text-rose-700' : 'text-slate-600'}" colspan="2">Belum disetor: ${formatRupiah(r.outstanding)}</td>
+        </tr>`;
+    }
+
+    /* =====================================================================
+     * 7E. ASISTEN TELEGRAM (Google Apps Script bot)
+     * settings.telegram = { url, secret, company, notify, autoSync, lastSync, lastError }
+     * The bot token never touches this page; only the Apps Script holds it.
+     * ===================================================================== */
+    function defaultCompanyCode() {
+      const w = String(appState.settings.businessName || '').replace(/^(PT|CV|UD)\.?\s+/i, '').split(/\s+/)[0] || 'usaha';
+      return w.toLowerCase().replace(/[^a-z0-9]/g, '') || 'usaha';
+    }
+
+    function getBotCfg() {
+      const s = appState.settings;
+      if (!s.telegram || typeof s.telegram !== 'object') s.telegram = {};
+      const t = s.telegram;
+      if (typeof t.notify !== 'boolean') t.notify = true;
+      if (typeof t.autoSync !== 'boolean') t.autoSync = true;
+      if (!t.company) t.company = defaultCompanyCode();
+      return t;
+    }
+
+    function botReady() {
+      const t = getBotCfg();
+      return /^https:\/\/script\.google(usercontent)?\.com\//.test(t.url || '') && String(t.secret || '').length >= 8;
+    }
+
+    // Plain-text body = "simple" request, so no CORS preflight; Apps Script answers via a redirect the browser follows.
+    async function botCall(action, payload = {}) {
+      const t = getBotCfg();
+      const res = await fetch(t.url, {
+        method: 'POST',
+        body: JSON.stringify({ action, secret: t.secret, company: t.company, name: appState.settings.businessName, ...payload }),
+      });
+      let data;
+      try { data = await res.json(); } catch (_) { throw new Error('Jawaban bot tidak bisa dibaca. Cek URL Web App dan akses "Anyone".'); }
+      if (!data.ok) throw new Error(data.error || 'Permintaan gagal');
+      return data;
+    }
+
+    let botNotifyWarned = false;
+    function notifyBot(text) {
+      if (sessionEnded || !botReady() || !getBotCfg().notify) return;
+      botCall('notify', { text }).catch(err => {
+        console.warn('Notifikasi Telegram gagal:', err);
+        if (!botNotifyWarned) {
+          botNotifyWarned = true;
+          showToast('Notifikasi Telegram gagal terkirim. Cek Pengaturan → Asisten Telegram.', 'error');
+        }
+      });
+    }
+
+    let botSyncTimer = null;
+    function scheduleBotSync() {
+      if (sessionEnded || !botReady() || !getBotCfg().autoSync) return;
+      clearTimeout(botSyncTimer);
+      botSyncTimer = setTimeout(() => syncToBot(true), 8000);
+    }
+
+    function monthlyLabaRugi(year) {
+      const inc = ['pendapatan', 'pendapatan_jasa', 'pendapatan_lain'];
+      const exp = ['beban_operasional', 'beban_sewa', 'beban_lain', 'catat_penyusutan'];
+      const rows = Array.from({ length: 12 }, (_, i) => ({ key: `${year}-${String(i + 1).padStart(2, '0')}`, pendapatan: 0, beban: 0, laba: 0 }));
+      appState.transactions.forEach(tx => {
+        if (!tx.date || tx.date.slice(0, 4) !== String(year)) return;
+        const r = rows[parseInt(tx.date.slice(5, 7), 10) - 1];
+        if (!r) return;
+        const a = Math.round(Number(tx.amount) || 0);
+        if (inc.includes(tx.category)) r.pendapatan += a;
+        if (exp.includes(tx.category)) r.beban += a;
+      });
+      rows.forEach(r => { r.laba = r.pendapatan - r.beban; });
+      return rows;
+    }
+
+    function buildBotPayload() {
+      const year = new Date().getFullYear();
+      const { lr, neraca } = calculateFinancials(String(year));
+      const today = getTodayISO();
+      const daysAgo = (iso) => iso ? Math.round((new Date(today) - new Date(iso)) / 86400000) : 9999;
+
+      const open = appState.invoices.filter(inv => inv.status === 'Unpaid' || inv.status === 'DP').map(inv => {
+        const t = computeInvoiceTotals(inv);
+        return { nomor: inv.number, klien: inv.clientName, sisa: inv.status === 'DP' ? t.balanceDue : t.grandTotal, status: inv.status, jatuhTempo: inv.dueDate || '' };
+      });
+      const notDelivered = appState.invoices
+        .filter(inv => inv.status === 'Paid' && daysAgo(inv.paidDate || inv.date) <= 60 && !(inv.receiving && inv.receiving.handover && inv.receiving.handover.delivered))
+        .filter(inv => (inv.items || []).some(it => !isServiceItem(it)))
+        .map(inv => ({ nomor: inv.number, klien: inv.clientName }));
+
+      const taxMonths = [year - 1, year].flatMap(y => computeTaxYear(y).months)
+        .filter(m => m.tax > 0 || m.omzet > 0)
+        .map(m => ({ key: m.key, omzet: m.omzet, pph: m.tax, jatuhTempo: m.due, lunas: !!m.pay }));
+
+      const snapshot = {
+        tahun: year,
+        neraca: { kas: neraca.kas, totalAktiva: neraca.totalAktiva, utangLancar: neraca.utangLancar, utangJangkaPanjang: neraca.utangJangkaPanjang, modalUsaha: neraca.modalUsaha },
+        labaRugiTahun: { totalPendapatan: lr.totalPendapatan, totalBeban: lr.totalBeban, labaBersih: lr.labaBersih },
+        labaRugiBulanan: monthlyLabaRugi(year),
+        invoiceBelumLunas: open,
+        belumDiserahkan: notDelivered,
+        pajak: { omzetTahun: computeTaxYear(year).omzet, bulan: taxMonths },
+      };
+      const transactions = appState.transactions.slice()
+        .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+        .map(tx => [tx.date, (CATEGORY_META[tx.category] || {}).label || tx.category, Math.round(Number(tx.amount) || 0), tx.description || '', tx.reference || '']);
+      const invoices = appState.invoices.map(inv => {
+        const t = computeInvoiceTotals(inv);
+        const ho = inv.receiving && inv.receiving.handover;
+        return [inv.number, inv.date, inv.dueDate || '', inv.clientName, t.grandTotal, inv.status, t.downPayment, inv.paidDate || '', inv.receiptNumber || '', ho && ho.delivered ? (ho.deliveredAt || 'ya') : ''];
+      });
+      return { snapshot, transactions, invoices };
+    }
+
+    async function syncToBot(silent = false) {
+      if (!botReady()) {
+        if (!silent) showToast('Isi URL Web App dan kunci rahasia (min. 8 karakter) dulu, lalu klik Simpan.', 'error');
+        return false;
+      }
+      const t = getBotCfg();
+      try {
+        await botCall('sync', buildBotPayload());
+        t.lastSync = new Date().toISOString();
+        t.lastError = '';
+        saveState(false);
+        renderBotSettings();
+        if (!silent) showToast('Data tersalin ke Google Sheet bot.', 'success');
+        return true;
+      } catch (err) {
+        t.lastError = String(err.message || err);
+        renderBotSettings();
+        if (!silent) showToast(`Sinkron gagal: ${t.lastError}`, 'error');
+        return false;
+      }
+    }
+
+    function renderBotSettings() {
+      const t = getBotCfg();
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v || ''; };
+      setVal('tg-url', t.url);
+      setVal('tg-secret', t.secret);
+      setVal('tg-company', t.company);
+      document.getElementById('tg-notify').checked = t.notify;
+      document.getElementById('tg-autosync').checked = t.autoSync;
+      const badge = document.getElementById('tg-status-badge');
+      const status = document.getElementById('tg-status');
+      if (!botReady()) {
+        badge.textContent = 'Belum diatur';
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+        status.textContent = 'Isi URL Web App dan kunci rahasia dari langkah pemasangan bot.';
+      } else if (t.lastError) {
+        badge.textContent = 'Ada masalah';
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+        status.textContent = `Terakhir gagal: ${t.lastError}`;
+      } else {
+        badge.textContent = 'Aktif';
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        status.textContent = t.lastSync
+          ? `Sinkron terakhir: ${new Date(t.lastSync).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}`
+          : 'Belum pernah disinkronkan. Klik Sinkronkan sekarang.';
+      }
+    }
+
+    function readBotForm() {
+      const t = getBotCfg();
+      t.url = document.getElementById('tg-url').value.trim();
+      t.secret = document.getElementById('tg-secret').value.trim();
+      t.company = (document.getElementById('tg-company').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '')) || defaultCompanyCode();
+      t.notify = document.getElementById('tg-notify').checked;
+      t.autoSync = document.getElementById('tg-autosync').checked;
+      t.lastError = '';
+      return t;
+    }
+
+    function handleBotSettingsSubmit(e) {
+      e.preventDefault();
+      readBotForm();
+      if (getBotCfg().url && !/^https:\/\/script\.google(usercontent)?\.com\//.test(getBotCfg().url)) {
+        showToast('URL harus diawali https://script.google.com/', 'error');
+        return;
+      }
+      saveState();
+      renderBotSettings();
+      showToast('Pengaturan Asisten Telegram disimpan.', 'success');
+    }
+
+    function generateBotSecret() {
+      const bytes = crypto.getRandomValues(new Uint8Array(18));
+      document.getElementById('tg-secret').value = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      showToast('Kunci acak dibuat. Salin ke APP_SECRET di Apps Script, lalu klik Simpan.', 'info');
+    }
+
+    function copyBotSecret() {
+      const v = document.getElementById('tg-secret').value.trim();
+      if (!v) { showToast('Kunci masih kosong.', 'error'); return; }
+      const ok = copyTextToClipboard(v);
+      showToast(ok ? 'Kunci disalin.' : 'Gagal menyalin.', ok ? 'success' : 'error');
+    }
+
+    async function testBotConnection() {
+      readBotForm();
+      saveState();
+      if (!botReady()) { renderBotSettings(); showToast('Isi URL Web App dan kunci rahasia dulu.', 'error'); return; }
+      try {
+        const r = await botCall('ping');
+        await botCall('notify', { text: `👋 Tes koneksi dari aplikasi keuangan berhasil (kode: ${getBotCfg().company}).` });
+        getBotCfg().lastError = '';
+        renderBotSettings();
+        showToast(`Terhubung ke @${r.bot || 'bot'}. Cek pesan tes di Telegram.`, 'success');
+        syncToBot(true);
+      } catch (err) {
+        getBotCfg().lastError = String(err.message || err);
+        renderBotSettings();
+        showToast(`Tes gagal: ${getBotCfg().lastError}`, 'error');
+      }
+    }
+
+    /* ---------- Import dari Telegram ---------- */
+    let tgEntries = [];
+
+    function openTelegramImport() {
+      if (!botReady()) {
+        showToast('Atur dulu Asisten Telegram di Pengaturan.', 'error');
+        switchTab('pengaturan');
+        return;
+      }
+      document.getElementById('tg-import-modal').classList.remove('hidden');
+      refreshTelegramImport();
+    }
+
+    function closeTelegramImport() {
+      document.getElementById('tg-import-modal').classList.add('hidden');
+    }
+
+    async function refreshTelegramImport() {
+      const body = document.getElementById('tg-import-body');
+      body.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-slate-500">Mengambil catatan dari Telegram…</td></tr>';
+      try {
+        const r = await botCall('pull');
+        tgEntries = (r.entries || []).map(e => ({ ...e, existing: appState.transactions.some(tx => tx.telegramId === e.id) }));
+        renderTelegramImport();
+      } catch (err) {
+        body.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-rose-700">Gagal mengambil data: ${escapeHTML(err.message || err)}</td></tr>`;
+      }
+    }
+
+    function renderTelegramImport() {
+      const body = document.getElementById('tg-import-body');
+      document.getElementById('tg-import-sub').textContent = `${tgEntries.length} catatan menunggu · ${appState.settings.businessName} (kode: ${getBotCfg().company})`;
+      document.getElementById('tg-import-all').checked = tgEntries.length > 0;
+      if (!tgEntries.length) {
+        body.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-slate-500">Tidak ada catatan baru. Kirim misalnya <code>beli kabel 60rb</code> ke bot Telegram.</td></tr>';
+        return;
+      }
+      const cls = 'w-full px-2 py-1.5 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-white';
+      const options = (sel) => Object.entries(CATEGORY_META).map(([k, m]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${escapeHTML(m.label)}</option>`).join('');
+      body.innerHTML = tgEntries.map((e, i) => `
+        <tr class="${e.existing ? 'bg-slate-50 opacity-70' : ''}">
+          <td class="py-2 px-3 text-center align-top"><input type="checkbox" data-tg-row="${i}" ${e.existing ? '' : 'checked'} class="mt-2 w-4 h-4 rounded border-slate-300 text-blue-700" /></td>
+          <td class="py-2 px-3 align-top"><input type="date" data-tg-field="date" data-i="${i}" value="${escapeHTML(e.date)}" class="${cls}" /></td>
+          <td class="py-2 px-3 align-top"><select data-tg-field="category" data-i="${i}" class="${cls}">${options(e.category)}</select></td>
+          <td class="py-2 px-3 align-top"><input type="number" min="1" step="1" data-tg-field="amount" data-i="${i}" value="${Math.round(e.amount)}" class="${cls} text-right" /></td>
+          <td class="py-2 px-3 align-top">
+            <input type="text" data-tg-field="description" data-i="${i}" value="${escapeHTML(e.description)}" class="${cls}" />
+            <div class="text-[11px] text-slate-500 mt-0.5">dari ${escapeHTML(e.from || 'Telegram')}, ${escapeHTML(e.createdAt)}${e.existing ? ' · <strong>sudah ada di Buku Kas</strong>' : ''}</div>
+          </td>
+          <td class="py-2 px-3 align-top"><input type="text" data-tg-field="reference" data-i="${i}" value="${escapeHTML(e.reference || '')}" class="${cls} font-mono text-xs" /></td>
+        </tr>`).join('');
+    }
+
+    function toggleAllTelegramRows(on) {
+      document.querySelectorAll('[data-tg-row]').forEach(cb => { cb.checked = on; });
+    }
+
+    function readTelegramSelection() {
+      const picked = [];
+      document.querySelectorAll('[data-tg-row]').forEach(cb => {
+        if (!cb.checked) return;
+        const i = Number(cb.dataset.tgRow);
+        const val = (f) => { const el = document.querySelector(`[data-tg-field="${f}"][data-i="${i}"]`); return el ? el.value : ''; };
+        picked.push({ entry: tgEntries[i], date: val('date'), category: val('category'), amount: Math.round(parseFloat(val('amount')) || 0), description: val('description').trim(), reference: val('reference').trim() });
+      });
+      return picked;
+    }
+
+    async function importTelegramSelected() {
+      const picked = readTelegramSelection();
+      if (!picked.length) { showToast('Pilih minimal satu catatan.', 'error'); return; }
+      const bad = picked.find(p => !/^\d{4}-\d{2}-\d{2}$/.test(p.date) || !(p.amount > 0) || !CATEGORY_META[p.category]);
+      if (bad) { showToast('Periksa tanggal, kategori, dan nominal setiap catatan yang dipilih.', 'error'); return; }
+      let added = 0;
+      picked.forEach(p => {
+        if (appState.transactions.some(tx => tx.telegramId === p.entry.id)) return;
+        appState.transactions.push({
+          id: generateId('tx'), date: p.date, category: p.category, amount: p.amount,
+          description: p.description || CATEGORY_META[p.category].label, reference: p.reference, invoiceId: null, telegramId: p.entry.id,
+        });
+        added++;
+      });
+      saveState();
+      refreshAllUI();
+      try {
+        await botCall('ack', { ids: picked.map(p => p.entry.id), status: 'imported' });
+      } catch (err) {
+        showToast('Tersimpan di Buku Kas, tetapi bot belum mencatatnya sebagai sudah di-import. Klik Muat ulang nanti.', 'info');
+      }
+      tgEntries = tgEntries.filter(e => !picked.some(p => p.entry.id === e.id));
+      renderTelegramImport();
+      showToast(`${added} transaksi dari Telegram masuk Buku Kas.`, 'success');
+    }
+
+    async function rejectTelegramSelected() {
+      const picked = readTelegramSelection();
+      if (!picked.length) { showToast('Pilih minimal satu catatan.', 'error'); return; }
+      try {
+        await botCall('ack', { ids: picked.map(p => p.entry.id), status: 'rejected' });
+        tgEntries = tgEntries.filter(e => !picked.some(p => p.entry.id === e.id));
+        renderTelegramImport();
+        showToast(`${picked.length} catatan ditolak.`, 'info');
+      } catch (err) {
+        showToast(`Gagal: ${err.message || err}`, 'error');
+      }
+    }
+
+    /* =====================================================================
      * 8. TAB 4: PENGATURAN (PROFIL USAHA & RESET)
      * ===================================================================== */
 
@@ -4640,6 +5441,7 @@
       document.getElementById('set-logo-preview').innerHTML = renderLogoInner(s);
       document.getElementById('set-logo-filename').value = isLogoFileName(s.logo) ? s.logo : '';
       renderSecuritySettings();
+      renderBotSettings();
     }
 
     function handleSettingsSubmit(e) {
@@ -4703,6 +5505,7 @@
       renderInvoices();
       renderShopping();
       renderReceiving();
+      renderTax();
       renderSettings();
     }
 
